@@ -200,7 +200,11 @@ const smooth=(a,b,x)=>ease(clamp((x-a)/(b-a)))
 const towards=(v,target,rate,dt)=>Math.abs(v-target)<.0001?target:lerp(v,target,1-exp(-dt*rate))
 const mode=new URLSearchParams(location.search).get('motion')
 const reduce=matchMedia('(prefers-reduced-motion:reduce)')
-const lowMotion=()=>mode==='0'||(mode!=='1'&&reduce.matches)
+// The landscape is the interaction. A reduced-motion preference slows the
+// weather and skips camera travel, but leaves the water responsive. Only an
+// explicit still preview stops the animation loop.
+const stillScene=mode==='0'
+const reduceCamera=()=>stillScene||(mode!=='1'&&reduce.matches)
 function randomSource(seed){
   return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
 }
@@ -442,7 +446,7 @@ class Pool{
     this.lag=0
   }
   drop(x,y,force=.8,width=1.9){
-    if(lowMotion())return
+    if(stillScene)return
     const w=this.w,h=this.h,field=this.b
     const cx=x*w,cy=y*h,ry=width*(.53+.42*y)
     const r=ceil(width*2.65)
@@ -739,7 +743,7 @@ function weather(value){
   if(value===power)return
   if(value===1)boostAt=weatherClock
   power=value
-  if(lowMotion())flow=value
+  if(stillScene)flow=value
   const rain=$('#rain'),wave=$('#wave'),focus=document.activeElement
   rain.setAttribute('aria-pressed',String(!power))
   wave.setAttribute('aria-pressed',String(!!power))
@@ -814,7 +818,7 @@ function endGesture(released=false){
   drag=null
   if(old.distance>max(12,min(W,H)*.036)){
     finishGesture(old.points)
-    walk.bloom=released&&!lowMotion()
+    walk.bloom=released&&!stillScene
   }
   else if(released&&old.distance<5){
     if(pane)openPage('')
@@ -823,11 +827,12 @@ function endGesture(released=false){
   quietSince=weatherClock
 }
 function updateGesture(dt){
-  if(!lowMotion())weatherClock+=dt
-  flow=lowMotion()?power:towards(flow,power,power>flow?1.48:.84,dt)
-  quietness=lowMotion()?1:towards(quietness,!drag&&!drift&&weatherClock-quietSince>3.7&&flow<.065?1:0,.83,dt)
-  if(!lowMotion())travel+=dt*flow
-  crest=flow>.01?(lowMotion()?.5:((weatherClock-boostAt)*.235)%1.82-.14):-.4
+  const elapsed=stillScene?0:reduceCamera()?dt*.6:dt
+  weatherClock+=elapsed
+  flow=stillScene?power:towards(flow,power,power>flow?1.48:.84,dt)
+  quietness=stillScene?1:towards(quietness,!drag&&!drift&&weatherClock-quietSince>3.7&&flow<.065?1:0,.83,dt)
+  travel+=elapsed*flow
+  crest=flow>.01?(stillScene?.5:((weatherClock-boostAt)*.235)%1.82-.14):-.4
 }
 // Idle strokes only disturb the surface. Keep a short, independent trail
 // so touching the water never replaces the visitor's original ridge.
@@ -876,11 +881,11 @@ function drawRipples(){
   for(let i=ripples.length-1;i>=0;i--){
     const trail=ripples[i],pts=trail.points
     const age=T-pts.at(-1).t
-    const life=lowMotion()?.72:trail.length<4?1.55:2.9
+    const life=stillScene?.72:trail.length<4?1.55:2.9
     if(age>=life){ripples.splice(i,1);continue}
     const fade=1-smooth(.1,1,age/life)
     const depth=trail.origin.y
-    const u=lowMotion()?.33:clamp((T-trail.origin.t)/1.55)
+    const u=stillScene?.33:clamp((T-trail.origin.t)/1.55)
     if(u<1){
       const [x,y]=onSurface(trail.origin)
       const r=(4+57*(1-(1-u)**1.9))*(.55+.63*depth)*clamp(W/920,.65,1.2)
@@ -1307,7 +1312,7 @@ function drawReflection(){
   paint.globalAlpha=lerp(1,lerp(.52,.26,sunset),u)
   drawWake(pixels,{color:warm,water:true})
   paint.strokeStyle=warm
-  const t=lowMotion()?0:weatherClock
+  const t=weatherClock
   const k=clamp(W/1060,.73,1.35)
   for(const [i,p] of reflectionPath.samples.entries()){
     const [x,y]=projectedSample(pixels,lerp(p.geometry.t,p.time.t,sunset))
@@ -1372,14 +1377,14 @@ function cameraStep(dt){
   const lit=free||modal()?0:min(1-smooth(.79,.94,walk.waterline),smooth(70,102,room))
   const target=free||modal()||drag||walk.hand||el.getAttribute('data-silent')!=null?0:nearShore
   const priorGlance=glance
-  glance=lowMotion()?target:towards(glance,target,6,dt)
+  glance=stillScene?target:towards(glance,target,6,dt)
   const priorAlpha=shoreAlpha
-  shoreAlpha=lowMotion()?lit:towards(shoreAlpha,lit,5,dt)
+  shoreAlpha=stillScene?lit:towards(shoreAlpha,lit,5,dt)
   const prior=facing,oldPush=push,oldPan=pan
   if(!drag&&!drift){
-    facing=lowMotion()?wanted:towards(facing,wanted,3.35,dt)
-    push=lowMotion()?zoom:towards(push,zoom,3.9,dt)
-    pan=lowMotion()?slide:towards(pan,slide,3.1,dt)
+    facing=reduceCamera()?wanted:towards(facing,wanted,3.35,dt)
+    push=reduceCamera()?zoom:towards(push,zoom,3.9,dt)
+    pan=reduceCamera()?slide:towards(pan,slide,3.1,dt)
   }
   const resize=W!==previousW||H!==previousH
   if(resize){previousW=W;previousH=H}
@@ -1520,7 +1525,7 @@ const impacts=[]
 function traceRain([x,y],amount,phase,active,amber){
   if(amount<.012||y>H)return
   const scale=clamp(W/1024,.78,1.24)*(active?1.2:1)
-  const t=lowMotion()?.38:weatherClock
+  const t=stillScene?.38:weatherClock
   const clock=t*(.268+.041*cos(phase*1.78))+phase*.572
   const period=floor(clock*3)
   if(!free&&!drag&&amount>.8&&impacts[phase]!==period){
@@ -2478,7 +2483,7 @@ function seekMountain(dest,historyChange=true,glide=true){
   const distance=abs(walk.depth-walk.end)
   const cross=abs(min(walk.depth,bankDepth)-min(walk.end,bankDepth))/bankDepth
   const duration=.42+distance*.86+cross*(after?2.55:1.01)
-  walk.flight=glide&&!lowMotion()&&distance>.003?{start:walk.depth,age:0,duration}:null
+  walk.flight=glide&&!reduceCamera()&&distance>.003?{start:walk.depth,age:0,duration}:null
   if(before!==after&&historyChange)rememberView(viewHash(),!after)
   if(before!==after)ridgeStatus()
   run()
@@ -2497,7 +2502,13 @@ function hideRelief(){
   el.style.setProperty('--horizon',shore*100+'%')
 }
 function moveEye(dt){
-  if(lowMotion()){
+  if(reduceCamera()){
+    // A direct return lands at the lake. The small relief on the stroke
+    // can grow again there, without interpolating from the summit.
+    if(!walk.end&&walk.depth>0){
+      hideRelief()
+      walk.ready=T
+    }
     walk.flight=null
     walk.depth=walk.end
     walk.angular=walk.lean=0
@@ -2532,7 +2543,7 @@ function stepMountain(dt,stamp){
   let d=walk.depth
   // The stroke can lift without changing route, camera or shoreline. The
   // first part of foldCamera is an overhead projection, pinned to the lake.
-  if(!walk.end&&(!drag||drag.distance<5)&&!lowMotion()&&
+  if(!walk.end&&(!drag||drag.distance<5)&&!stillScene&&
      (path0&&!free||walk.approach||walk.shown&&walk.source===path0)){
     if(walk.source!==path0){
       walk.source=path0;walk.aspect=pathAspect
@@ -2551,7 +2562,7 @@ function stepMountain(dt,stamp){
   if(massif.hidden||!relief||walk.frame<0||usedGesture!==walk.source)setupTerrain()
   const cam=foldCamera(d,walk.yaw,relief)
   const moving=abs(d-walk.drawn)>.000032||abs(walk.yaw-walk.angle)>.0002
-  const refresh=lowMotion()?Infinity:ridgeEngine.gpu?(d<bankDepth*.25?120:71):330
+  const refresh=stillScene?Infinity:ridgeEngine.gpu?(d<bankDepth*.25?120:71):330
   walk.shown=d;walk.waterline=cam.bank;walk.sheet=cam.sheet;walk.mist=cam.sky
   el.style.setProperty('--horizon',cam.bank*100+'%')
   massif.style.height=cam.sheet*100+'%'
@@ -2632,7 +2643,7 @@ function hillPointerMove(e){
     if(inMountain()&&e.pointerType==='mouse'){
       const nearWater=walk.depth<=bankDepth+.03&&e.clientY>surfaceY()
       glass.toggleAttribute('data-return',nearWater)
-      if(!lowMotion()&&walk.depth>=bankDepth){
+      if(!reduceCamera()&&walk.depth>=bankDepth){
         // Small eye movement on hover, unconstrained orbit on drag.
         walk.lean=(.5-e.clientX/W)*.31
         run()
@@ -2698,7 +2709,7 @@ function hillPointerUp(e,cancel=false){
     else if(h.base<=bankDepth+.03&&e.clientY>surfaceY())seekMountain(0)
     return true
   }
-  if(eventTime(e)-h.when<105&&!lowMotion())walk.angular=h.speed
+  if(eventTime(e)-h.when<105&&!reduceCamera())walk.angular=h.speed
   if(!walk.end)return true
   if(walk.end<bankDepth*.5)seekMountain(0)
   else if(walk.end<bankDepth&&walk.end>=bankDepth*.9)seekMountain(bankDepth)
@@ -2716,7 +2727,7 @@ function travelWheel(e){
   const dy=e.deltaY*k
   if(abs(dy)<.01)return true
   if(!inMountain()){
-    if(walk.flight||lowMotion())return false
+    if(walk.flight||stillScene)return false
     const step=clamp(dy/max(650,H*1.1),-.084,.084)
     // The first scroll only gathers a little relief; a single wheel tick
     // cannot launch a flight. Reverse motion undoes the same distance.
@@ -2860,7 +2871,7 @@ function falling(){
       paint.globalAlpha*=.52
       paint.beginPath();paint.ellipse(spot,y0,rx*.72,ry*.74,0,0,tau);paint.stroke()
     }
-    if(d.last!==period&&!lowMotion()){
+    if(d.last!==period&&!stillScene){
       d.last=period
       if(age<.09&&i%20===0)dropScreen([spot,y0],room*(.12+.3*z))
     }
@@ -2893,7 +2904,7 @@ function tick(now){
   }
   else drawDeck()
   if(live)audio?.blend(flow)
-  if(!lowMotion()||movingMountain()||drag||ripples.length||abs(power-flow)>.002)run()
+  if(!stillScene||movingMountain()||drag||ripples.length||abs(power-flow)>.002)run()
 }
 function run(){
   if(!frameId&&!document.hidden)frameId=requestAnimationFrame(tick)
@@ -2944,7 +2955,7 @@ glass.onpointermove=e=>{
     glass.toggleAttribute('data-sky',above&&onRange(e))
     if(above)prepareMountain()
   }
-  if(e.pointerType!=='mouse'||above||lowMotion()){lastHover=null;return}
+  if(e.pointerType!=='mouse'||above||stillScene){lastHover=null;return}
   const m=toWater([e.clientX,e.clientY])
   if(lastHover&&T-lastHover.time<.14){
     const d=Math.hypot((m.x-lastHover.x)*W,(m.y-lastHover.y)*H)
@@ -3012,12 +3023,7 @@ document.addEventListener('visibilitychange',()=>{
 })
 window.addEventListener('pagehide',stopAudio)
 reduce.addEventListener('change',()=>{
-  if(lowMotion()){
-    resetApproach()
-    pool.a.fill(0);pool.b.fill(0)
-    pool.rgba.fill(128)
-    skyAt=-1000
-  }
+  if(reduceCamera())resetApproach()
   run()
 })
 sea.addEventListener('webglcontextlost',ev=>{ev.preventDefault();cancelAnimationFrame(frameId);frameId=0})
