@@ -1,6 +1,6 @@
 # Idle
 
-山水主页 [idlecloud.me](https://idlecloud.me/) 的源码和公开内容在这个目录。仓库根目录仍由学术主页使用。Cloudflare 只应上传 `_idle/dist/` 里的成品。旧版 `idle/index.html` 保留作 GitHub Pages 的独立备份。
+山水主页 [idlecloud.me](https://idlecloud.me/) 的源码和公开内容在这个目录。仓库根目录仍由学术主页使用。GitHub Actions 只向 Cloudflare 上传 `_idle/dist/` 里的成品。旧版 `idle/index.html` 保留作 GitHub Pages 的独立备份。
 
 ## 写作与维护
 
@@ -33,20 +33,9 @@ npm run preview
 
 ## 发布
 
-[Cloudflare Workers Builds 的 GitHub 连接](https://developers.cloudflare.com/workers/ci-cd/builds/git-integration/github-integration/) 需要在控制台配置一次。只有完成连接并确认首次构建成功后，推送才会自动更新正式站。使用现有的 `idlecloud` Worker。
+在 GitHub 网页编辑源文件，提交到 `master` 或将分支合并到 `master`。[Deploy idlecloud.me](https://github.com/IDLE-Cloud/IDLE-Cloud.github.io/actions/workflows/idlecloud.yml) 会在 `_idle/` 或[发布流程](../.github/workflows/idlecloud.yml)本身有变动时运行。只有学术主页改动时，Idle 不会重新发布。
 
-| 设置 | 值 |
-| --- | --- |
-| GitHub 仓库 | 仅 `IDLE-Cloud/IDLE-Cloud.github.io` |
-| Production branch | `master` |
-| Root directory | `_idle` |
-| Build command | `npm run build`，保留自动安装依赖 |
-| Deploy command | `npx --yes wrangler@4.177.0 deploy` |
-| Build watch paths | Include `_idle/*`，按仓库根目录匹配 |
-| Preview branches | 关闭 |
-| 绑定 | `idlecloud.me`，对应 `wrangler.jsonc` |
-
-连接后可直接在 GitHub 网页编辑指定文件，提交到 `master` 或将分支合并到 `master`。本地写作时从网站仓库根目录执行以下命令。将示例文件名换成实际文件名。
+本地写作时从网站仓库根目录执行以下命令，将示例文件名换成实际文件名。
 
 ```sh
 git add -- _idle/content/posts/2026-12-29-example.md
@@ -55,6 +44,12 @@ git commit -m "Publish article"
 git push origin master
 ```
 
-在 Worker 的 Builds 中核对提交号和部署状态。检查正式网址、受影响的文章链接以及原水面交互。若构建失败，修复日志中的错误再推送。若内容已上线但需要撤回，回退对应提交并重新构建。已提交到公共仓库的内容即使撤下页面，也可能留在 Git 历史里。
+在上面的 Actions 页面找到对应提交。发布流程依次安装锁定的依赖、构建页面、检查内容和交互、部署到现有的 `idlecloud` Worker，最后逐字节比对 [idlecloud.me](https://idlecloud.me/) 返回的首页与构建结果。更新文章时再打开文章链接核对正文。
 
-官网文档涵盖[构建配置](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)和[构建路径](https://developers.cloudflare.com/workers/ci-cd/builds/build-watch-paths/)。
+构建或测试失败时不会执行上传。若最后的线上比对失败，新版本可能已部署，先检查域名和 Worker 的版本记录。需要撤回时，在工作区干净的情况下用 `git revert <提交号>` 撤销改动并推送到 `master`。已提交到公共仓库的内容即使撤下页面，也可能留在 Git 历史里。
+
+### 部署设置
+
+GitHub 的 `idlecloud` 环境仅允许 `master` 分支部署。`CLOUDFLARE_ACCOUNT_ID` 和 `CLOUDFLARE_API_TOKEN` 是该环境的密钥，只在发布步骤使用。轮换令牌时，选择现有 Worker 的 Individual Workers Editor 权限即可。域名绑定由 Cloudflare 控制台管理，工作流不管理 DNS 和路由。无需另开 Workers Builds。
+
+可查阅 [Cloudflare 单个 Worker 的权限说明](https://developers.cloudflare.com/workers/authorization/workers/)和 [GitHub 部署环境说明](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments)。
