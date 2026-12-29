@@ -71,7 +71,6 @@ function cameraStep(dt){
     $('#land').style.filter=`sepia(${amber*.43}) saturate(${1+amber*.31+ice*.22}) hue-rotate(${-amber*17}deg) brightness(${1-amber*.16-ice*.07})`
     $('#dusk').style.opacity=amber
     $('#blue').style.opacity=ice
-    el.style.setProperty('--study',String(smooth(.15,.84,ice)))
     el.toggleAttribute('data-deep',lit<.12&&!modal())
     placeBank()
   }
@@ -105,11 +104,12 @@ function focusProject(i){
   info.replaceChildren();info.hidden=i<0
   if(i>=0){
     const p=work[i]
-    const name=document.createElement(p.post?'a':'strong'),tag=document.createElement('small'),when=document.createElement('time'),link=document.createElement('a')
+    const paper=byPath('/about/')?.papers.includes(p.name)
+    const name=document.createElement(p.post||paper?'a':'strong'),tag=document.createElement('small'),when=document.createElement('time'),link=document.createElement('a')
     name.textContent=p.name
-    if(p.post){
+    if(p.post||paper){
       name.className='project-reading'
-      name.href='/blog/'+p.post+'/'
+      name.href=p.post?'/blog/'+p.post+'/':'/about/#paper-'+p.name
     }
     tag.textContent=p.purpose
     when.textContent=p.updated.replaceAll('-','.')

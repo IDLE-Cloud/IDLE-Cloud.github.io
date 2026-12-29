@@ -20,7 +20,7 @@ svg{display:block;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stro
 #pool{position:absolute;inset:0;touch-action:none;cursor:crosshair;outline-offset:-10px}
 #pool:active{cursor:grabbing}
 /* Keep the centre, including the whole waterline, open to the pointer. */
-nav button,#backWater,#tide button{
+nav button,#profile,#backWater,#tide button{
   display:grid;place-items:center;position:fixed;z-index:3;user-select:none;
   min-width:46px;min-height:46px;opacity:.77;filter:drop-shadow(0 1px 3px #0c2238a3);
   transition:opacity .45s,color .24s
@@ -36,7 +36,7 @@ nav button,#backWater,#tide button{
 nav [data-page]{height:clamp(52px,8.8vh,88px);transform:translate(-50%,calc(30px - 100%));filter:none;touch-action:none}
 nav [data-page]:focus-visible{outline-offset:-7px}
 #bank button:focus-visible,#moments button:focus-visible{border-radius:50%;outline:1px dotted #fff9d9;outline-offset:-6px}
-[data-rest] nav [data-page],[data-rest] #rest,[data-deep] nav [data-page],
+[data-rest] #profile,[data-rest] nav [data-page],[data-rest] #rest,[data-deep] nav [data-page],
 body:has(#notes:not([hidden])) nav [data-page],[data-deep] #tide{display:none}
 [data-rest] #pool{cursor:default}
 [data-rest] #pool:active{cursor:crosshair}
@@ -46,7 +46,7 @@ body:has(#notes:not([hidden])) nav [data-page],[data-deep] #tide{display:none}
 #hint:empty{display:none}
 [data-pane] #hint{top:calc(var(--top) + 50px);bottom:auto}
 @media(hover:hover){
-  nav button:hover,#backWater:hover,#tide button:hover{opacity:1;color:var(--glow)}
+  nav button:hover,#profile:hover,#backWater:hover,#tide button:hover{opacity:1;color:var(--glow)}
 }
 @media(max-width:700px){
   :root{--x:6vw;--top:max(18px,env(safe-area-inset-top));--bottom:max(22px,env(safe-area-inset-bottom))}
@@ -68,7 +68,7 @@ body:has(#notes:not([hidden])) nav [data-page],[data-deep] #tide{display:none}
 #dusk{background:radial-gradient(ellipse 45% 36% at 58% 39%,rgba(255,185,112,.5),rgba(224,137,87,.11) 69%,transparent),linear-gradient(#15152d69 3%,#ae654944 32%,#522f4622 54%,#16162782 84%,#10162c86)}
 #blue{background:linear-gradient(#15334970,#42637630 10%,#142d4391 24%,#17314b85 43%,#102f4670 60%,#0b293e25 90%)}
 #reading{z-index:2;color:var(--ink);user-select:none;pointer-events:none}
-[data-deep] #reading{visibility:hidden}
+[data-deep] #reading:not(:has(#notes:not([hidden]))){visibility:hidden}
 .page{pointer-events:none;position:absolute;inset:0;opacity:1}
 .page button,.page a{pointer-events:auto;display:grid;place-items:center;width:44px;min-height:44px;filter:drop-shadow(0 1px 3px #0c2238a3)}
 .page svg{width:21px;height:21px;stroke-width:1.35}
@@ -82,9 +82,61 @@ body:has(#notes:not([hidden])) nav [data-page],[data-deep] #tide{display:none}
 #bank .detail small{font:13px var(--cn);letter-spacing:.06em}
 #bank .detail svg{width:16px}
 #bank .detail time{font-variant-numeric:lining-nums tabular-nums}
-.pointers{display:flex;align-items:center;gap:clamp(4px,1vw,16px);position:fixed;top:var(--top);left:calc(var(--x) - 11px);opacity:var(--study,0);transition:opacity .25s}
+#profile{left:calc(var(--x) - 11px);top:var(--top)}
+#profile svg{width:22px;height:22px;stroke-width:1.35}
 #moments button{opacity:.84}
-#notes{position:absolute;inset:0;pointer-events:auto;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;user-select:text;padding:clamp(100px,18vh,165px) max(7vw,(100vw - 36em)/2) 18vh;background:linear-gradient(90deg,#171723b5,#171723e3 45%,#171723db 65%,#171723b3);outline:none}
+
+/* Keep the far shore in view while the near shore darkens for reading. */
+#notes{
+  position:absolute;inset:0;pointer-events:auto;overflow-y:auto;touch-action:pan-y;
+  overscroll-behavior:contain;user-select:text;outline:none;scrollbar-width:thin;
+  padding:clamp(95px,16vh,185px) max(7vw,(100vw - 36em)/2) 18vh;
+  background:linear-gradient(95deg,#211c2926,#211f2ad1 30%,#211f2adb 70%,#211c294d);
+  animation:read-in .48s ease-out both
+}
+#notes[data-side=research]{
+  --reading-width:clamp(390px,36vw,535px);
+  padding:clamp(94px,17vh,190px) 8.5vw 14vh max(10vw,(100vw - var(--reading-width))* .24);
+  background:linear-gradient(98deg,#0c2232cf 2%,#102a3fcf 30%,#102b3aa8 50%,#132d3a25 77%,transparent)
+}
+#notes[data-side=research] #leaf{max-width:var(--reading-width)}
+@keyframes read-in{from{opacity:0}to{opacity:1}}
+@keyframes leaf-in{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+#leaf>*{animation:leaf-in .55s cubic-bezier(.18,.72,.18,1) both}
+#leaf a{white-space:normal}
+#leaf .bio{line-height:1.98;font-size:clamp(16px,1.24vw,18px);text-wrap:pretty}
+#leaf .bio h1{font:400 clamp(32px,2.65vw,44px)/1.4 var(--cn);letter-spacing:.14em;margin:0 0 .22em}
+#leaf .bio h1+p:has(>em:only-child){font:italic 23px/1.2 var(--serif);letter-spacing:.035em;color:#dbe6e8;margin:0 0 1.6em}
+#leaf .bio p{margin:0 0 .8em;text-wrap:balance}
+#leaf .bio p:has(a[href^="mailto:"]){display:flex;gap:.15em 1.45em;flex-wrap:wrap;font:20px/1.75 var(--serif);letter-spacing:.015em;font-variant-numeric:lining-nums;margin-top:1em}
+#leaf .bio a,#leaf .papers a{color:#f9e7c2;text-decoration:none}
+#leaf .bio a:hover,#leaf .papers a:hover{text-decoration:underline}
+#leaf .papers{margin-top:clamp(38px,6vh,70px)}
+#leaf .papers h2{font-size:14px;font-weight:400;color:#ccdadf;letter-spacing:.25em;margin:0 0 .8em}
+#leaf .papers details{border-top:1px solid #c4dee439;padding:.28em 0;scroll-margin-block:2em}
+#leaf .papers summary{display:flex;align-items:center;min-height:47px;gap:.8em;list-style:none;cursor:pointer;font:23px/1.2 var(--serif);letter-spacing:.01em}
+#leaf .papers summary::-webkit-details-marker{display:none}
+#leaf .papers small{margin-left:auto;white-space:nowrap;font:15px/1.2 var(--serif);letter-spacing:.055em;color:#d2dfe1;font-variant-numeric:lining-nums}
+#leaf .papers summary::after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-2px) rotate(45deg);margin-right:4px;transition:transform .3s}
+#leaf .papers summary:hover,#leaf .papers [open] summary{color:#ffebbf}
+#leaf .papers [open] summary::after{transform:translateY(1px) rotate(225deg)}
+#leaf .papers [lang=en]{font:21px/1.4 var(--serif);letter-spacing:.01em;margin-top:.45em}
+#leaf .papers [lang=en] p{margin:0 0 .6em}
+#leaf .papers [lang=en] p+p{font-size:17px;color:#d1dfe1}
+#leaf .papers footer{font-size:14px;margin:1em 0 1.1em}
+@media(max-width:940px){
+  #notes[data-side=research]{padding:clamp(86px,13vh,125px) 9vw 15vh;background:linear-gradient(104deg,#0c2232db,#102b3bc9 52%,#112a3950)}
+  #notes[data-side=research] #leaf{max-width:480px}
+}
+@media(max-width:640px){
+  #notes,#notes[data-side=research]{padding:clamp(86px,15vh,142px) 8.2vw max(72px,12vh)}
+  #notes[data-side=research]{background:linear-gradient(167deg,#0c223260,#0b2539cb 28%,#092333d9 70%,#0d2938ad)}
+  #notes[data-side=life]{background:linear-gradient(170deg,#211c2980,#211f2ad6 22%,#211c29db)}
+  #leaf .bio p:has(a[href^="mailto:"]){font-size:18px;gap:.15em 1.1em}
+  #leaf .papers summary{font-size:21px}
+  #leaf .papers small{font-size:14px}
+  #leaf .bio h1+p:has(>em:only-child){margin-bottom:1.35em}
+}
 body:has(#notes:not([hidden])) :is(header,.page,#tide){display:none}
 #bank .detail a.project-reading{display:inline;width:auto;min-height:0;font:23px var(--serif);border-bottom:1px solid #ffffff7a}
 #leaf{font:18px/2.05 var(--cn);overflow-wrap:anywhere;letter-spacing:.035em}
@@ -133,7 +185,7 @@ body:has(#notes:not([hidden])) :is(header,.page,#tide){display:none}
 [data-mountain] #light{background:linear-gradient(180deg,#0a213b78,transparent 22%,transparent 76%,#071a2c40),radial-gradient(ellipse 69% 63% at 52% 43%,transparent 50%,#0b1f302f)}
 
 /* A hidden control never takes a stroke meant for the lake. */
-[data-silent] :is(nav button:not([data-page]),#tide button,.pointers a):not(:focus-visible),
+[data-silent] :is(nav button:not([data-page]),#tide button,#profile):not(:focus-visible),
 [data-away] :is(#tide button,#listen):not(:focus-visible){opacity:0;pointer-events:none}
 [data-rest][data-silent] #pool:not(:active){cursor:none}
 [data-rest][data-mountain] #pool[data-return]{cursor:default}

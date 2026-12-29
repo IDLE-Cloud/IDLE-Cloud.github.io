@@ -16,26 +16,18 @@ const modules=['core','mist','surface','current','audio','ui','life','reading','
 const raw=modules.map(name=>read('src/'+name+'.js')).join('\n')
 export function renderSite(content) {
   const pages=readingPages(content)
-  const newest=pages.filter(p=>p.slug).slice(0,4).map(({title,body,url})=>({title,body,url}))
   const layout=read('src/index.html').replace('/*STYLE*/',()=>fonts+read('src/style.css'))
   const program=raw.replace('/*WORK*/[]',()=>scriptData(content.projects))
-  function shell(current) {
-    const script=program.replace('/*LIFE*/[]',()=>scriptData(current?[]:newest))
-    const url=current?.url ?? '/'
-    let html=layout.replace('/*CODE*/',()=>script)
-      .replace('</title>',()=>'</title>\n<link rel="canonical" href="https://idlecloud.me'+url+'">')
-    if(content.about) html=html.replace('aria-label="学术主页" href="https://idle-cloud.github.io/" target="_blank" rel="noopener"','aria-label="个人介绍" href="/about/"')
-    if(current) {
-      html=html.replace('<html lang="zh-CN">','<html lang="zh-CN" data-reader="'+current.side+'">')
-        .replace('<title>Idle</title>',()=>'<title>'+escapeText(current.title)+' · Idle</title>')
-        .replace('<div id="reading" hidden>','<div id="reading">')
-        .replace('<article id="notes" hidden','<article id="notes"')
-        .replace('<div id="leaf"></div>',()=>'<div id="leaf">'+current.body+'</div>')
-    }
-    return html+license
+    .replace('/*READINGS*/[]',()=>scriptData(pages))
+  let html=layout.replace('/*CODE*/',()=>program)
+    .replace('</title>',()=>'</title>\n<link rel="canonical" href="https://idlecloud.me/">')
+  if(!content.about)html=html.replace(/    <a id="profile"[\s\S]*?<\/a>\n/,'')
+  const outputs=new Map([['index.html',html+license]])
+  // Deep links are routes to the same document. Never copy the scene into each post.
+  if(pages.length){
+    const rules=pages.flatMap(({url})=>[url.slice(0,-1)+' '+url+' 301',url+' / 200'])
+    outputs.set('_redirects',rules.join('\n')+'\n')
   }
-  const outputs=new Map([['index.html',shell(null)]])
-  for(const page of pages) outputs.set(page.url.slice(1)+'index.html',shell(page))
   return outputs
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
@@ -48,5 +40,5 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
     mkdirSync(dirname(path),{recursive:true})
     writeFileSync(path,html)
   }
-  console.log('Idle ·',content.posts.length,'posts ·',output.size,'pages')
+  console.log('Idle ·',content.posts.length,'posts ·','one shared scene')
 }

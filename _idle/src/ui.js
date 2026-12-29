@@ -47,7 +47,7 @@ function rememberView(hash,replace=false){
 }
 function layout(name){
   if(name===pane)return
-  if(pane==='life')closeNotes()
+  if(modal())closeNotes(true)
   if(pane==='research'&&selectedProject>=0)focusProject(-1)
   pane=name
   el.toggleAttribute('data-pane',!!pane)
@@ -67,23 +67,20 @@ function openPage(name){
 }
 function restoreRoute(){
   if(!pool)return
-  // A direct /about/ or /blog/.../ request already contains its article.
-  if(el.dataset.reader){
-    layout(el.dataset.reader)
-    readInPlace()
-    return
-  }
-  const note=history.state?.note
-  const index=note?moments.findIndex(item=>item.url===note):-1
-  if(index>=0){layout('life');showNote(index,false);return}
-  if(modal())closeNotes(true)
-  const [first,second]=location.hash.slice(2).split('/')
+  const item=byPath(location.pathname)
+  if(!item&&modal())closeNotes(true)
+  const hash=item?(history.state?.from??'#/'+item.side):location.hash
+  const [first,second]=hash.slice(2).split('/')
   if(free&&first==='idle')return
   if(free)rest(false)
   const high=first==='mountain',name=high?second:first
   layout(['research','life'].includes(name)?name:'')
   if(high!==inMountain())seekMountain(high?bankDepth:0,false)
   if(first==='idle')rest(true)
+  if(item){
+    const paper=location.hash.startsWith('#paper-')?location.hash.slice(7):''
+    readInPlace(item,paper,history.state?.offset)
+  }
 }
 function hideInterface(){
   clearTimeout(idleTimer)

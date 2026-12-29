@@ -1,8 +1,20 @@
-import {readFileSync, readdirSync, lstatSync} from 'node:fs'
+import {existsSync,readFileSync, readdirSync, lstatSync} from 'node:fs'
 import {join} from 'node:path'
 import MarkdownIt from 'markdown-it'
 
 const md = new MarkdownIt({html: false, linkify: false})
+// A published paper or repository is deliberately external. Reading never leaves the lake.
+md.renderer.rules.link_open=(tokens,i,options,env,renderer)=>{
+  const a=tokens[i]
+  const href=a.attrGet('href')
+  if(href.startsWith('https://idlecloud.me/')){
+    a.attrSet('href',href.slice('https://idlecloud.me'.length))
+  }else if(/^https?:\/\//i.test(href)){
+    a.attrSet('target','_blank')
+    a.attrSet('rel','noopener noreferrer')
+  }
+  return renderer.renderToken(tokens,i,options)
+}
 export const escapeText = md.utils.escapeHtml
 export const scriptData = data => JSON.stringify(data).replaceAll('<', '\\u003c')
 const file = path => {
@@ -47,22 +59,37 @@ export function readContent(dir) {
   }
   if (new Set(projects.map(p=>p.name)).size!==projects.length) throw new Error('Duplicate project')
   projects.sort((a,b)=>b.updated.localeCompare(a.updated))
-  return {about,posts,projects}
+  const path=join(dir,'papers.json')
+  const papers=existsSync(path)?JSON.parse(file(path)):[]
+  if(!Array.isArray(papers)||papers.some(p=>!['name','venue','title','authors','url'].every(k=>typeof p[k]==='string'&&p[k].trim())||
+    !p.url.startsWith('https://')||(p.code!=null&&!p.code.startsWith('https://'))))throw new Error('Invalid paper')
+  return {about,posts,projects,papers}
 }
-const link=(url,label)=>'<a href="'+url+'">'+escapeText(label)+'</a>'
-export function readingPages({posts,about}) {
+const link=(url,label)=>'<a href="'+escapeText(url)+'">'+escapeText(label)+'</a>'
+const heading=title=>'<h1 id="readingTitle">'+escapeText(title)+'</h1>'
+const source=(url,label)=>'<a href="'+escapeText(url)+'" target="_blank" rel="noopener noreferrer">'+label+'</a>'
+function publications(papers){
+  if(!papers.length)return ''
+  const entries=papers.map(p=>
+    '<details data-paper="'+escapeText(p.name)+'"><summary><span>'+escapeText(p.name)+'</span><small>'+
+    escapeText(p.venue)+'</small></summary><div lang="en"><p>'+escapeText(p.title)+'</p><p>'+
+    escapeText(p.authors)+'</p></div><footer>'+source(p.url,'论文原文')+(p.code?source(p.code,'代码'):'')+
+    '</footer></details>').join('')
+  return '<section class="papers" aria-label="论文"><h2>论文</h2>'+entries+'</section>'
+}
+export function readingPages({posts,about,papers=[]}) {
   const result = []
+  if (about) {
+    const bio='<div class="bio">'+heading(about.title)+about.html+'</div>'
+    result.push({url:'/about/',title:about.title,side:'research',papers:papers.map(p=>p.name),body:bio+publications(papers)})
+  }
   if (posts.length) {
-    const list=posts.map(p=>'<li><time datetime="'+p.date+'">'+p.date.replaceAll('-','.')+'</time>'+link(p.url,p.title)+'</li>').join('\n')
-    result.push({url:'/blog/',title:'文章',side:'life',body:'<h1>文章</h1><ol class="archive">'+list+'</ol>'})
+    const list=posts.map(p=>'<li><time datetime="'+p.date+'">'+p.date.replaceAll('-','.')+'</time>'+link(p.url,p.title)+'</li>').join('')
+    result.push({url:'/blog/',title:'文章',side:'life',body:heading('文章')+'<ol class="archive">'+list+'</ol>'})
   }
   for (const p of posts) {
-    const body='<time datetime="'+p.date+'">'+p.date.replaceAll('-','.')+'</time><h1>'+escapeText(p.title)+'</h1>'+p.html+'<footer>'+link('/blog/','全部文章')+'</footer>'
-    result.push({...p,side:'life',body})
-  }
-  if (about) {
-    const refs=[link('https://idle-cloud.github.io/','学术主页'),link('https://idle-cloud.github.io/publications/','论文'),link('https://idle-cloud.github.io/cv/','CV'),link('https://github.com/IDLE-Cloud','GitHub')]
-    result.push({url:'/about/',title:about.title,side:'research',body:'<h1>'+escapeText(about.title)+'</h1>'+about.html+'<footer>'+refs.join(' ')+'</footer>'})
+    const body='<time datetime="'+p.date+'">'+p.date.replaceAll('-','.')+'</time>'+heading(p.title)+p.html+'<footer>'+link('/blog/','全部文章')+'</footer>'
+    result.push({title:p.title,slug:p.slug,url:p.url,side:'life',body})
   }
   return result
 }

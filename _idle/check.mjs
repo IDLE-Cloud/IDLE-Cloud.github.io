@@ -9,10 +9,11 @@ import {fileURLToPath} from 'node:url'
 const page=read('dist/index.html')
 const content=readContent(fileURLToPath(new URL('content/',import.meta.url)))
 const {projects,posts:articles}=content
-const newest=readingPages(content).filter(p=>p.slug).slice(0,4).map(({title,body,url})=>({title,body,url}))
+const pages=readingPages(content)
+const newest=pages.filter(p=>p.slug).slice(0,4)
 const code=page.match(/<script>([\s\S]*?)<\/script>/)[1]
 for(const module of ['core','mist','surface','current','audio','ui','life','reading','wake','terrain','fold','mountain','main']){
-  const source=read('src/'+module+'.js').replace('/*LIFE*/[]',()=>scriptData(newest))
+  const source=read('src/'+module+'.js').replace('/*READINGS*/[]',()=>scriptData(pages))
   assert(code.includes(source),'Rebuild '+module)
 }
 for(const part of read('src/along.js').split('/*WORK*/[]'))assert(code.includes(part),'Rebuild along')
@@ -21,8 +22,9 @@ assert.equal(projects.length,4)
 const markup=page.split('<script>')[0]
 assert.equal(new Set([...markup.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1])).size,[...markup.matchAll(/\bid="([^"]+)"/g)].length)
 for(const p of projects)assert(code.includes(p.name))
-const runtime=code.replace('const moments='+scriptData(newest),'const moments=[]')
+const runtime=code.replace('const readings='+scriptData(pages),'const readings=[]')
 assert(!runtime.includes('fetch('))
+assert(!/idle-cloud\.github\.io|学术主页|location\.(assign|replace)\(/i.test(page))
 // UI labels belong in the accessibility tree only. Include hidden panes and
 // hover titles: they cannot be checked just by inspecting the first frame.
 const body=page.split('<body>')[1].split('<script>')[0]
@@ -42,7 +44,7 @@ assert(!/<(input|output|form|textarea|audio|video)\b|role="slider"/.test(body))
 assert(!/\b(memoryBar|lifeListen|timeBar|elapsed|saveStroke|replay|readEntry|newEntry|revisit|runTrial|trial|compare|views|scrub|export)\b/.test(body))
 assert(!/localStorage|sessionStorage|\.download\s*=|createElement\(['"](?:input|form|textarea|output)['"]\)/.test(runtime))
 let clock=0
-function visit(search='',matches=false,hiddenStart=false){
+function visit(search='',matches=false,hiddenStart=false,bundle=code){
   const attrs = new Map()
   const context2d={
     save(){},restore(){},fillRect(){},fillText(){},drawImage(){},putImageData(){},clearRect(){},setTransform(){},moveTo(){},lineTo(){},
@@ -79,18 +81,65 @@ function visit(search='',matches=false,hiddenStart=false){
     cb?.(stamp)
     return !!frame
   }
+  const location={search,pathname:'/',hash:'',protocol:'https:'}
+  const stack=[{url:'/'+search,state:null}]
+  let position=0
+  function applyLocation(){
+    const url=new URL(stack[position].url,'https://idlecloud.me')
+    Object.assign(location,{search:url.search,pathname:url.pathname,hash:url.hash})
+  }
+  const history={
+    get state(){return stack[position].state},
+    pushState(state,_,url){stack.splice(++position,Infinity,{state,url});applyLocation()},
+    replaceState(state,_,url=stack[position].url){stack[position]={state,url};applyLocation()},
+    go(n){
+      assert(stack[position+n],'History navigation outside the site')
+      position+=n
+      applyLocation()
+      evaluate('restoreRoute()')
+    }
+  }
   const sandbox=vm.createContext({
     document:doc,window:element(),performance:{now:()=>clock},matchMedia:()=>({matches,addEventListener(){}}),
-    location:{search,pathname:'/idle/',hash:''},history:{pushState(){},replaceState(){}},
+    location,history,
     innerWidth:hiddenStart?0:140,innerHeight:hiddenStart?0:112,devicePixelRatio:1,URLSearchParams,
     requestAnimationFrame:cb=>{frame=cb;return 1},addEventListener(){},clearTimeout(){},setTimeout(){},
     get localStorage(){throw Error('Visitor UI touched local storage')}
   })
   const evaluate=s=>vm.runInContext(s,sandbox)
-  evaluate(code)
+  evaluate(bundle)
   return {attrs,context2d,get,doc,evaluate,nextFrame}
 }
 
+{
+  // Exercise the reading history even when the owner hasn't published any articles.
+  // These placeholders exist only in this in-memory test.
+  const fixtures=readingPages({...content,posts:Array.from({length:6},(_,i)=>({
+    title:'T'+i,slug:'p'+i,date:'2026-01-01',url:'/blog/p'+i+'/',html:'<p>'+i+'</p>'
+  }))})
+  const {evaluate:run,get}=visit('',false,false,code.replace('const readings='+scriptData(pages),()=> 'const readings='+scriptData(fixtures)))
+  const pool=run('pool')
+  run("openPage('life');showNote(0)")
+  assert.equal(run('location.pathname'),'/blog/p0/')
+  assert.equal(get('#notes').hidden,false)
+  run("openReading(byPath('/blog/'))")
+  get('#notes').scrollTop=96
+  run("openReading(byPath('/blog/p5/'))")
+  assert.equal(get('title').textContent,'T5 · Idle')
+  assert.equal(run('location.pathname'),'/blog/p5/')
+  run('history.go(-1)')
+  assert.equal(get('#notes').scrollTop,96)
+  assert.equal(run('location.pathname'),'/blog/')
+  run('history.go(1);closeNotes()')
+  assert.equal(run('location.hash'),'#/life')
+  assert.equal(run('pool'),pool)
+  assert.equal(get('#notes').hidden,true)
+  run("history.replaceState(null,'','/blog/p5/');restoreRoute()")
+  assert.equal(get('title').textContent,'T5 · Idle')
+  run('closeNotes()')
+  assert.equal(run('location.hash'),'#/life')
+  assert.equal(run('pool'),pool)
+}
 {
   const v=visit('',false,true)
   assert(v.evaluate('!pool'))
@@ -218,6 +267,25 @@ step(2)
 assert.equal(evaluate('pane'),'research')
 assert.equal(evaluate('path0'),mark)
 assert.equal(get('#bank').children.length,projects.length+1)
+if(content.about){
+  const originalPool=evaluate('pool')
+  evaluate("focusProject(0);openReading(byPath('/about/'))")
+  assert.equal(get('#notes').hidden,false)
+  assert.equal(get('#leaf').innerHTML,pages.find(item=>item.url==='/about/').body)
+  assert.equal(get('link[rel="canonical"]').getAttribute('href'),'https://idlecloud.me/about/')
+  assert.equal(evaluate('location.pathname'),'/about/')
+  get('#backWater').onclick()
+  assert.equal(evaluate('pane'),'research')
+  assert.equal(evaluate('selectedProject'),0)
+  assert.equal(evaluate('pool'),originalPool)
+  assert.equal(evaluate('path0'),mark)
+  assert.equal(get('#notes').hidden,true)
+  evaluate('history.go(1)')
+  assert.equal(get('#notes').hidden,false)
+  evaluate('history.go(-1);focusProject(-1)')
+  assert.equal(get('#notes').hidden,true)
+  assert.equal(get('link[rel="canonical"]').getAttribute('href'),'https://idlecloud.me/')
+}
 for(let i=0;i<projects.length;i++){
   const point=get('#bank').children[i]
   assert.equal(point.textContent,'')

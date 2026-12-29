@@ -8,7 +8,7 @@
   },
   "scripts": {
     "build": "node build.mjs && node --test content.test.mjs && node check.mjs",
-    "preview": "python3 -m http.server 8000 --bind 127.0.0.1 --directory dist",
+    "preview": "wrangler dev --local --ip 127.0.0.1 --port 8000",
     "test": "node --test content.test.mjs && node check.mjs"
   },
   "dependencies": {
