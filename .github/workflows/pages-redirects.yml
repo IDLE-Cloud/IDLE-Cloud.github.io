@@ -1,0 +1,69 @@
+name: Publish legacy URL redirects
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - '.github/workflows/pages-redirects.yml'
+
+permissions: {}
+
+concurrency:
+  group: github-pages-redirects
+  cancel-in-progress: false
+
+jobs:
+  redirects:
+    if: github.repository == 'IDLE-Cloud/IDLE-Cloud.github.io'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Deliberately skip checkout. The old academic site must never enter the artifact.
+      - name: Generate only the four redirect pages
+        shell: python
+        run: |
+          from pathlib import Path
+
+          root = Path('redirects')
+          root.mkdir()
+          destinations = {
+              'index.html': 'https://idlecloud.me/',
+              'idle/index.html': 'https://idlecloud.me/',
+              'cv/index.html': 'https://idlecloud.me/about/',
+              'publications/index.html': 'https://idlecloud.me/about/',
+          }
+          for name, url in destinations.items():
+              page = root / name
+              page.parent.mkdir(exist_ok=True)
+              page.write_text(f'''<!doctype html>
+          <html lang="zh-CN">
+          <head>
+          <meta charset="utf-8">
+          <meta name="referrer" content="no-referrer">
+          <meta http-equiv="refresh" content="0; url={url}">
+          <link rel="canonical" href="{url}">
+          <title>Idle</title>
+          </head>
+          <body><a href="{url}">{url}</a></body>
+          </html>
+          ''', encoding='utf-8')
+          files = {p.relative_to(root).as_posix() for p in root.rglob('*') if p.is_file()}
+          if files != set(destinations):
+              raise SystemExit('Unexpected files in Pages artifact')
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: redirects
+
+  publish:
+    needs: redirects
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
