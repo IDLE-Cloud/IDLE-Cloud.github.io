@@ -1,0 +1,8 @@
+{
+  "name": "idlecloud",
+  "compatibility_date": "2026-12-29",
+  "workers_dev": true,
+  "preview_urls": false,
+  "routes": [{ "pattern": "idlecloud.me", "custom_domain": true }],
+  "assets": { "directory": "./dist", "html_handling": "auto-trailing-slash" }
+}

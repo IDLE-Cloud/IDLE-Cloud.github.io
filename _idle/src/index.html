@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#344f5f">
+<title>Idle</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23213d4d'/%3E%3Cellipse cx='16' cy='19.5' rx='11' ry='4.5' fill='none' stroke='%23edf1ea' stroke-width='1.6'/%3E%3Ccircle cx='16' cy='9' r='2' fill='%23ffdbab'/%3E%3C/svg%3E">
+<style>/*STYLE*/</style>
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="external" viewBox="0 0 24 24"><path d="M4 20 20 4m-15 0h15v15"/></symbol>
+  <symbol id="scholar" viewBox="0 0 24 24"><path d="M1 9 12 3.5 23 9 12 14.5ZM6 12v5q6 5 12 0v-5m4-2v6"/></symbol>
+  <symbol id="repo" viewBox="0 0 24 24"><path d="M9 21.6v-3.2c-3.7 1.1-4.1-1.5-5.5-2.2M15 21.6v-3.8c0-1.1-.3-1.7-.85-2.2 3.5-.4 7.05-1.7 7.05-7 0-1.45-.5-2.67-1.55-3.7.2-.85.32-1.95-.25-3.5-1.8.15-3.4 1.12-4.22 1.7a14 14 0 0 0-6.36 0C7.9 2.44 6.4 1.56 4.6 1.4c-.57 1.55-.45 2.65-.25 3.5A5.2 5.2 0 0 0 2.8 8.6c0 5.3 3.55 6.6 7.05 7-.55.5-.85 1.1-.85 2.2v.8"/></symbol>
+</svg>
+<div id="view" aria-hidden="true">
+  <div id="land"><canvas id="air"></canvas><canvas id="massif" hidden></canvas><canvas id="sea"></canvas></div>
+  <div id="dusk"></div><div id="blue"></div>
+  <div id="light"></div>
+  <canvas id="trace"></canvas>
+</div>
+<main id="lake" aria-label="水面">
+  <div id="pool" role="button" tabindex="0" aria-label="水面"></div>
+  <div id="tide" role="group" aria-label="风景">
+    <button id="rain" aria-label="烟雨" aria-pressed="true"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M6 16a5 5 0 1 1 .7-9.95A7.3 7.3 0 0 1 20 8.4 4 4 0 1 1 20 16M10 14l-3 6m8-6-4.5 9m9-9-3 6"/></svg></button>
+    <button id="wave" aria-label="江潮" aria-pressed="false"><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M1 9c6 0 7-5 13-5 5 0 5 5 10 5h4M2 14c6 0 7-4 12-4 4 0 5 4 10 4h4m-20 4q6-4 12 0"/></svg></button>
+  </div>
+</main>
+<div id="reading" hidden>
+  <section id="research" class="page" hidden aria-label="研究">
+    <div id="bank" role="group" aria-label="项目"></div>
+    <div class="pointers">
+      <a aria-label="学术主页" href="https://idle-cloud.github.io/" target="_blank" rel="noopener"><svg><use href="#scholar"/></svg></a>
+      <a aria-label="GitHub" href="https://github.com/IDLE-Cloud" target="_blank" rel="noopener"><svg><use href="#repo"/></svg></a>
+    </div>
+  </section>
+  <section id="life" class="page" hidden aria-label="生活">
+    <div id="moments" role="group" aria-label="随笔" hidden></div>
+  </section>
+  <article id="notes" hidden tabindex="-1">
+    <div id="leaf"></div>
+  </article>
+  <button id="backWater" aria-label="关闭正文"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4 4 16"/></svg></button>
+</div>
+<header>
+  <nav aria-label="主页">
+    <button data-page="life" aria-label="生活" aria-controls="life" aria-expanded="false"></button>
+    <button data-page="research" aria-label="研究" aria-controls="research" aria-expanded="false"></button>
+    <button id="rest" aria-label="发呆" aria-keyshortcuts="Space" aria-description="收起界面，自在划水">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/></svg>
+    </button>
+    <button id="exitRest" aria-label="返回" aria-keyshortcuts="Escape Space" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h5V4m8 0v5h5m0 6h-5v5m-8 0v-5H3"/></svg>
+    </button>
+    <button id="listen" aria-label="开启环境声" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 9h4l5-4v14l-5-4H3z"/>
+        <path class="off" d="m16.5 10 5 5m0-5-5 5"/>
+        <path class="on" d="M16 8.5a5.2 5.2 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>
+      </svg>
+    </button>
+  </nav>
+</header>
+<div id="hint" role="status"></div>
+<script>
+'use strict';
+/*CODE*/
+</script>
+</body>
+</html>

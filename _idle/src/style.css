@@ -1,0 +1,139 @@
+:root{--ink:#f7f5ec;--sheet:#f3f3ee;--text:#20383e;--red:#a24c32;--line:#26393938;--soft:#53666a;--x:clamp(28px,4.9vw,105px);--top:max(26px,4.45vh,env(safe-area-inset-top));--bottom:max(28px,4.6vh,env(safe-area-inset-bottom));--serif:IdleSerif,Georgia,serif;--cn:Song,"Songti SC","Noto Serif CJK SC",serif;--horizon:34.5%;color:var(--ink);font:400 16px/1.6 var(--cn);background:#243e4c;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+*,*:before,*:after{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+[hidden]{display:none!important}
+h1,h2,p,ul,li{list-style:none;font:inherit;margin:0;padding:0}
+button,a{padding:0;cursor:pointer;color:inherit;font:inherit;text-decoration:none;background:none;border:none;-webkit-tap-highlight-color:transparent}
+button,a{touch-action:manipulation;white-space:nowrap;transition:color .2s,opacity .32s}
+button{min-height:42px}
+button:focus-visible,a:focus-visible,#pool:focus-visible{outline:1px dashed currentColor;outline-offset:4px}
+button:disabled{opacity:.4;cursor:default}
+svg{display:block;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;fill:none;width:18px;height:18px}
+.defs{position:absolute;width:0;height:0;visibility:hidden}
+#view,#lake,#reading{position:fixed;inset:0;overflow:hidden}
+#view{pointer-events:none;background:#254153}
+#view>*,#land canvas{position:absolute;inset:0;width:100%;height:100%}
+#view #air{height:calc(var(--horizon) + 1px);bottom:auto}
+#view #sea{top:var(--horizon);height:calc(100% - var(--horizon))}
+#light{background:linear-gradient(180deg,rgba(7,22,34,.5),rgba(12,29,42,.16) 16%,transparent 33%,transparent 73%,rgba(5,20,28,.4)),radial-gradient(ellipse at 53% 44%,transparent 54%,rgba(3,18,32,.18))}
+#lake{user-select:none;touch-action:none}
+#pool{position:absolute;inset:0;touch-action:none;cursor:crosshair;outline-offset:-10px}
+#pool:active{cursor:grabbing}
+/* Keep the centre, including the whole waterline, open to the pointer. */
+nav button,#backWater,#tide button{
+  display:grid;place-items:center;position:fixed;z-index:3;user-select:none;
+  min-width:46px;min-height:46px;opacity:.77;filter:drop-shadow(0 1px 3px #0c2238a3);
+  transition:opacity .45s,color .24s
+}
+#rest,#exitRest,#listen{right:calc(var(--x) - 11px)}
+#rest,#exitRest{top:var(--top)}
+#rest svg,#exitRest svg,#listen svg{width:23px;height:23px;stroke-width:1.4}
+#tide button,#listen{bottom:var(--bottom)}
+#tide button{left:calc(var(--x) - 11px)}
+#tide svg{width:24px;height:24px}
+#tide button[aria-pressed=true],#listen[aria-pressed=false] .on,#listen[aria-pressed=true] .off{display:none}
+#listen[aria-pressed=true]{color:#fff3d9}
+nav [data-page]{height:clamp(52px,8.8vh,88px);transform:translate(-50%,calc(30px - 100%));filter:none;touch-action:none}
+nav [data-page]:focus-visible{outline-offset:-7px}
+#bank button:focus-visible,#moments button:focus-visible{border-radius:50%;outline:1px dotted #fff9d9;outline-offset:-6px}
+[data-rest] nav [data-page],[data-rest] #rest,[data-deep] nav [data-page],
+body:has(#notes:not([hidden])) nav [data-page],[data-deep] #tide{display:none}
+[data-rest] #pool{cursor:default}
+[data-rest] #pool:active{cursor:crosshair}
+#backWater{display:none;top:var(--top);left:calc(var(--x) - 11px);pointer-events:auto}
+#reading:has(#notes:not([hidden])) #backWater{display:grid}
+#hint{position:fixed;z-index:6;bottom:calc(var(--bottom) + 62px);left:50%;transform:translateX(-50%);font-size:14px;white-space:nowrap;color:var(--ink);text-shadow:var(--shade);pointer-events:none}
+#hint:empty{display:none}
+[data-pane] #hint{top:calc(var(--top) + 50px);bottom:auto}
+@media(hover:hover){
+  nav button:hover,#backWater:hover,#tide button:hover{opacity:1;color:var(--glow)}
+}
+@media(max-width:700px){
+  :root{--x:6vw;--top:max(18px,env(safe-area-inset-top));--bottom:max(22px,env(safe-area-inset-bottom))}
+}
+@media(max-height:500px){:root{--top:9px;--bottom:max(11px,env(safe-area-inset-bottom))}}
+
+/* The same horizon stays visible and the three layers share the trace. */
+:root{--glow:#ffe0ab;--shade:0 1px 4px #102337,0 0 14px #142a3ba8;--far:25%;--bank:30%}
+#land{transform-origin:50% var(--horizon);will-change:transform}
+#dusk,#blue{opacity:0;pointer-events:none}
+/* A directional change of weather, strongest in the low mist.
+   Nothing is drawn onto either bank while the visitor is at rest. */
+#light::before,#light::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  mask-image:linear-gradient(transparent calc(var(--shore-y) - 31vh),#000 var(--shore-y),transparent calc(var(--shore-y) + 26vh))
+}
+#light::before{opacity:var(--west,0);background:linear-gradient(96deg,#ffc18356 0%,#faba802e 25%,transparent 60%)}
+#light::after{opacity:var(--east,0);background:linear-gradient(-96deg,#16365570 0%,#22476741 25%,transparent 60%)}
+#dusk{background:radial-gradient(ellipse 45% 36% at 58% 39%,rgba(255,185,112,.5),rgba(224,137,87,.11) 69%,transparent),linear-gradient(#15152d69 3%,#ae654944 32%,#522f4622 54%,#16162782 84%,#10162c86)}
+#blue{background:linear-gradient(#15334970,#42637630 10%,#142d4391 24%,#17314b85 43%,#102f4670 60%,#0b293e25 90%)}
+#reading{z-index:2;color:var(--ink);user-select:none;pointer-events:none}
+[data-deep] #reading{visibility:hidden}
+.page{pointer-events:none;position:absolute;inset:0;opacity:1}
+.page button,.page a{pointer-events:auto;display:grid;place-items:center;width:44px;min-height:44px;filter:drop-shadow(0 1px 3px #0c2238a3)}
+.page svg{width:21px;height:21px;stroke-width:1.35}
+.page button:hover,.page a:hover,#backWater:hover,.page button[aria-pressed=true]{color:var(--glow)}
+#bank,#moments{position:absolute;inset:0;pointer-events:none}
+#bank button,#moments button{position:absolute;transform:translate(-50%,-50%);touch-action:none}
+#bank button{width:clamp(48px,7vw,76px)}
+#bank[inert] button,#moments[inert] button,#bank[inert] a{pointer-events:none}
+#bank .detail{position:absolute;transform:translate(-50%,0);display:flex;align-items:center;gap:14px;font:16px var(--serif);margin-top:8px;white-space:nowrap;text-shadow:var(--shade)}
+#bank .detail strong{font:23px var(--serif)}
+#bank .detail small{font:13px var(--cn);letter-spacing:.06em}
+#bank .detail svg{width:16px}
+#bank .detail time{font-variant-numeric:lining-nums tabular-nums}
+.pointers{display:flex;align-items:center;gap:clamp(4px,1vw,16px);position:fixed;top:var(--top);left:calc(var(--x) - 11px);opacity:var(--study,0);transition:opacity .25s}
+#moments button{opacity:.84}
+#notes{position:absolute;inset:0;pointer-events:auto;overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;user-select:text;padding:clamp(100px,18vh,165px) max(7vw,(100vw - 36em)/2) 18vh;background:linear-gradient(90deg,#171723b5,#171723e3 45%,#171723db 65%,#171723b3);outline:none}
+body:has(#notes:not([hidden])) :is(header,.page,#tide){display:none}
+#bank .detail a.project-reading{display:inline;width:auto;min-height:0;font:23px var(--serif);border-bottom:1px solid #ffffff7a}
+#leaf{font:18px/2.05 var(--cn);overflow-wrap:anywhere;letter-spacing:.035em}
+#leaf time{font:italic 20px var(--serif);font-variant-numeric:tabular-nums;color:#ffeac9}
+#leaf h1{font-size:1.65em;line-height:1.55;margin:.35em 0 1.25em}
+#leaf :is(h2,h3,h4){margin:1.7em 0 .6em;font-weight:500;line-height:1.6}
+#leaf h2{font-size:1.24em}
+#leaf :is(p,ul,ol,blockquote,pre){margin:0 0 1.25em}
+#leaf :is(ol,ul){padding-left:1.6em}
+#leaf ul>li{list-style:disc}
+#leaf ol>li{list-style:decimal}
+#leaf blockquote{border-left:1px solid #ffeac977;padding-left:1.3em;color:#ebebeb}
+#leaf a{color:#ffedcf;text-decoration:underline;text-decoration-color:#ffeac96b;text-underline-offset:.3em}
+#leaf img{display:block;max-width:100%;height:auto;margin:1em auto}
+#leaf pre{overflow:auto;padding:1em;background:#0003;font-size:.9em;line-height:1.55;letter-spacing:0}
+#leaf table{display:block;max-width:100%;overflow:auto;border-collapse:collapse}
+#leaf :is(th,td){padding:.33em .75em;border-bottom:1px solid #fff3;white-space:nowrap}
+#leaf footer{display:flex;flex-wrap:wrap;gap:.25em 1.6em;margin-top:3em;font-size:.9em}
+#leaf .archive{padding:0}
+#leaf .archive li{display:flex;align-items:baseline;gap:1.6em;list-style:none;margin:1em 0}
+#leaf .archive time{white-space:nowrap;font-size:1em}
+#leaf .archive a{color:inherit;text-decoration:none}
+#leaf .archive a:hover{color:var(--glow)}
+@media(max-width:820px){
+  #bank .detail{gap:10px}
+  #bank .detail :is(strong,a.project-reading){font-size:21px}
+  #bank .detail small{font-size:12px}
+  #leaf{font-size:16px}
+}
+@media(max-width:700px) and (min-height:531px), (max-width:509px){
+  #bank .detail time{display:none}
+  #bank .detail{margin-top:5px}
+}
+@media(max-width:440px){#bank .detail{gap:6px}}
+@media(max-height:530px) and (min-width:510px) and (max-width:700px){
+  :root{--x:4.6vw;--top:7px;--bottom:10px}
+  #bank .detail{margin-top:0}
+}
+
+/* During the first fold, the rock and the water occupy the same pixels. */
+#view #massif{z-index:1;bottom:auto;pointer-events:none}
+#pool[data-sky],#pool[data-trace]{cursor:zoom-in}
+[data-mountain] #pool{cursor:grab}
+[data-mountain] #pool[data-return]{cursor:zoom-out}
+[data-mountain] #pool:active{cursor:grabbing}
+[data-mountain] #light{background:linear-gradient(180deg,#0a213b78,transparent 22%,transparent 76%,#071a2c40),radial-gradient(ellipse 69% 63% at 52% 43%,transparent 50%,#0b1f302f)}
+
+/* A hidden control never takes a stroke meant for the lake. */
+[data-silent] :is(nav button:not([data-page]),#tide button,.pointers a):not(:focus-visible),
+[data-away] :is(#tide button,#listen):not(:focus-visible){opacity:0;pointer-events:none}
+[data-rest][data-silent] #pool:not(:active){cursor:none}
+[data-rest][data-mountain] #pool[data-return]{cursor:default}

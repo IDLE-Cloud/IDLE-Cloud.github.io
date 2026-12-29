@@ -1,0 +1,6 @@
+[
+  {"name": "CoEvol-NO", "created": "2026-05-25", "updated": "2026-12-27", "purpose": "神经算子", "tag": "Python"},
+  {"name": "paper-writing", "created": "2026-12-19", "updated": "2026-12-19", "purpose": "论文写作", "tag": "Skill"},
+  {"name": "agent-dialogue", "created": "2026-10-17", "updated": "2026-10-28", "purpose": "智能体通信", "tag": "JavaScript"},
+  {"name": "tapvoice", "created": "2026-10-03", "updated": "2026-10-08", "purpose": "触控板手势", "tag": "Swift"}
+]
