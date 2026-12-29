@@ -35,6 +35,11 @@ test('Stable article paths, a chronological archive and four ripples at most',t=
   put('about.md','# A & B\n\n[Link](https://example.org/)')
   const content=read(),site=renderSite(content)
   assert.equal(site.size,9)
+  for (const [path,html] of site) {
+    const url='https://idlecloud.me/'+path.replace(/index\.html$/,'')
+    const links=html.match(/<link rel="canonical"[^>]*>/g)
+    assert.deepEqual(links,['<link rel="canonical" href="'+url+'">'])
+  }
   assert.equal(content.posts[0].slug,'slug-6')
   const home=site.get('index.html')
   const ripples=JSON.parse(home.match(/const moments=(.*)\n/)[1])

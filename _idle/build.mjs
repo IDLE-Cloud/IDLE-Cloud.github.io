@@ -21,11 +21,13 @@ export function renderSite(content) {
   const program=raw.replace('/*WORK*/[]',()=>scriptData(content.projects))
   function shell(current) {
     const script=program.replace('/*LIFE*/[]',()=>scriptData(current?[]:newest))
+    const url=current?.url ?? '/'
     let html=layout.replace('/*CODE*/',()=>script)
+      .replace('</title>',()=>'</title>\n<link rel="canonical" href="https://idlecloud.me'+url+'">')
     if(content.about) html=html.replace('aria-label="学术主页" href="https://idle-cloud.github.io/" target="_blank" rel="noopener"','aria-label="个人介绍" href="/about/"')
     if(current) {
       html=html.replace('<html lang="zh-CN">','<html lang="zh-CN" data-reader="'+current.side+'">')
-        .replace('<title>Idle</title>',()=>'<title>'+escapeText(current.title)+' · Idle</title>\n<link rel="canonical" href="https://idlecloud.me'+current.url+'">')
+        .replace('<title>Idle</title>',()=>'<title>'+escapeText(current.title)+' · Idle</title>')
         .replace('<div id="reading" hidden>','<div id="reading">')
         .replace('<article id="notes" hidden','<article id="notes"')
         .replace('<div id="leaf"></div>',()=>'<div id="leaf">'+current.body+'</div>')
