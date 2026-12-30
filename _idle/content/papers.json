@@ -6,12 +6,5 @@
     "authors": "Jianqiao Zeng, Ruocheng Wang, Yanzhi Liu, Hao Xiong, Junchi Yan",
     "url": "https://proceedings.mlr.press/v306/zeng26r.html",
     "code": "https://github.com/IDLE-Cloud/CoEvol-NO"
-  },
-  {
-    "name": "AMQuestioner",
-    "venue": "CSCW 2025",
-    "title": "AMQuestioner: Training Critical Thinking with Question-Driven Interactive Argument Maps in Online Discussion",
-    "authors": "Qiyu Pan, Jianqiao Zeng, Jie Wang, Junyu Liu, Yihan Qiu, Kangyu Yuan, Zhenhui Peng",
-    "url": "https://doi.org/10.1145/3757551"
   }
 ]
