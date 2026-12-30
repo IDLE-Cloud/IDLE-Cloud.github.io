@@ -31,6 +31,14 @@ function foldCamera(d,yaw,field){
   const ry=vertical.map((v,i)=>lerp(flatY[i]*radius,ratio*fy*v+(1-ratio)*fwd[i],turn))
   const rw=fwd.map((v,i)=>lerp(i===3?radius:0,v,turn))
   ry[1]=ratio*fy*up[1]+turn*(1-ratio)*forward[1]
+  // Lift the projection as the paper margin opens, keeping the full field of
+  // drifting vapour. Changing clip Y leaves the original lake stroke intact.
+  const turnToSide=abs(sin(yaw+field.front*view.high))
+  const tall=1-smooth(.63,1.3,W/H)
+  const nearLift=(.066+.036*tall)*smooth(.47,.61,d)
+  const highLift=(.086+.071*tall+.028*turnToSide)*smooth(.626,1,d)
+  const lift=2*lerp(nearLift,highLift,smooth(.64,.89,d))
+  for(let i=0;i<4;i++)ry[i]+=lift*rw[i]
   const sky=smooth(.58,.967,u)
   return {...view,d,u,sheet,bank,rx,ry,rw,sky}
 }

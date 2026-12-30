@@ -77,11 +77,29 @@ function publications(papers){
     '</footer></details>').join('')
   return '<section class="papers" aria-label="论文"><h2>论文</h2>'+entries+'</section>'
 }
+// Keep the short mountain reading tied to the published profile. Only the
+// opening italic signature and ordinary paragraphs belong in this view.
+function portrait(about,papers){
+  const paragraphs=[...about.html.matchAll(/<p>([\s\S]*?)<\/p>/g)].map(m=>m[1])
+  const byline=paragraphs[0]?.match(/^<em>([^<>]+)<\/em>$/)
+  if(byline)paragraphs.shift()
+  const author=byline?md.utils.unescapeAll(byline[1]):''
+  const works=papers.map(p=>{
+    const name=author||about.title
+    const i=p.authors.indexOf(name)
+    const title=p.title.startsWith(p.name+': ')?p.title.slice(p.name.length+2):p.title
+    const links=source(p.url,'论文原文')+(p.code?source(p.code,'代码'):'')
+    return {name:p.name,venue:p.venue,author:i<0?'':name,
+      before:i<0?p.authors:p.authors.slice(0,i),after:i<0?'':p.authors.slice(i+name.length),
+      lines:['<p lang="en">'+escapeText(title)+'</p>','<footer>'+links+'</footer>']}
+  })
+  return {author,works,lines:paragraphs.map(p=>'<p>'+p+'</p>')}
+}
 export function readingPages({posts,about,papers=[]}) {
   const result = []
   if (about) {
     const bio='<div class="bio">'+heading(about.title)+about.html+'</div>'
-    result.push({url:'/about/',title:about.title,side:'research',papers:papers.map(p=>p.name),body:bio+publications(papers)})
+    result.push({url:'/about/',title:about.title,side:'research',papers:papers.map(p=>p.name),portrait:portrait(about,papers),body:bio+publications(papers)})
   }
   if (posts.length) {
     const list=posts.map(p=>'<li><time datetime="'+p.date+'">'+p.date.replaceAll('-','.')+'</time>'+link(p.url,p.title)+'</li>').join('')

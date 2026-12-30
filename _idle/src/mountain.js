@@ -85,7 +85,7 @@ function ridgeStatus(){
   el.toggleAttribute('data-mountain',on)
   $('#lake').setAttribute('aria-label',on?'山中':'水面')
   glass.setAttribute('aria-label',free?'发呆中的山水':on?'山景':'水面')
-  glass.setAttribute('aria-description',free?'轻点泛起涟漪，拖动留下短暂水痕。空格键或退出键返回。':on?'左右拖动旋转，上下拖动改变高度':'拖动画线，点选水痕或远山改变视角')
+  glass.setAttribute('aria-description',free?'轻点泛起涟漪，拖动留下短暂水痕。轻点天空或按退出键返回。':on?'左右拖动旋转，上下拖动改变高度，轻点天空发呆':'拖动画线，点选水痕或远山改变视角，轻点天空发呆')
   glass.setAttribute('aria-keyshortcuts',free?'Enter Space Escape':on?'ArrowLeft ArrowRight ArrowUp ArrowDown Escape':'Enter ArrowDown')
 }
 function seekMountain(dest,historyChange=true,glide=true){
@@ -97,6 +97,7 @@ function seekMountain(dest,historyChange=true,glide=true){
   if(!before&&after){
     if(drag)endGesture()
     walk.bloom=false
+    chooseOrigin()
     walk.source=path0
     walk.aspect=pathAspect
     if(usedGesture!==walk.source)walk.frame=-1e4
@@ -321,7 +322,8 @@ function hillPointerUp(e,cancel=false){
   }
   if(cancel){if(walk.end&&walk.end<bankDepth)seekMountain(walk.end<bankDepth/2?0:bankDepth);return true}
   if(!h.moved){
-    if(h.dismissed)return true
+    if(h.base&&e.clientY<H*.108){toggleStillness();return true}
+    if(h.dismissed&&!entryProject)return true
     if(pane&&h.base&&!free&&e.clientY<=surfaceY()){openPage('');return true}
     if(!h.base){
       if(!inMountain())seekMountain(bankDepth)
@@ -336,8 +338,8 @@ function hillPointerUp(e,cancel=false){
   return true
 }
 function travelWheel(e){
-  if((free?!inMountain():modal())||drift||drag||walk.hand||e.ctrlKey||e.metaKey||e.target.closest('button,a'))return false
-  if(pane&&!inMountain()&&(!path0||e.target!==glass||selectedProject>=0))return false
+  if((free?!inMountain():modal())||drift||drag||walk.hand||e.ctrlKey||e.metaKey||(e.target.closest('button,a')&&!e.target.closest('#imprint')))return false
+  if(pane&&!inMountain()&&(e.target!==glass||(!path0&&selectedProject<0)))return false
   const k=e.deltaMode===1?19:e.deltaMode===2?H:1
   if(abs(e.deltaX)>abs(e.deltaY)){
     if(!inMountain())return false

@@ -12,7 +12,7 @@ const {projects,posts:articles}=content
 const pages=readingPages(content)
 const newest=pages.filter(p=>p.slug).slice(0,4)
 const code=page.match(/<script>([\s\S]*?)<\/script>/)[1]
-for(const module of ['core','mist','surface','current','audio','ui','life','reading','wake','terrain','fold','mountain','main']){
+for(const module of ['core','mist','surface','current','audio','ui','life','reading','wake','terrain','fold','mountain','byline','main']){
   const source=read('src/'+module+'.js').replace('/*READINGS*/[]',()=>scriptData(pages))
   assert(code.includes(source),'Rebuild '+module)
 }
@@ -55,6 +55,7 @@ function visit(search='',matches=false,hiddenStart=false,bundle=code){
   function element(){
     return {
       dataset:{},attrs:{},style:{setProperty(){}},children:[],textContent:'',value:'',scrollTop:0,
+      offsetTop:0,offsetHeight:18,contains(){return false},
       getAttribute(k){return this.attrs[k]},
       setAttribute(k,v){this.attrs[k]=String(v)},
       removeAttribute(k){delete this.attrs[k]},
@@ -72,7 +73,7 @@ function visit(search='',matches=false,hiddenStart=false,bundle=code){
   }
   get('#notes').hidden=true
   const menu=['life','research'].map(page=>Object.assign(get('nav-'+page),{dataset:{page}}))
-  const doc={activeElement:element(),documentElement:element(),createElement:element,createElementNS:element,
+  const doc={fonts:{status:'loaded'},activeElement:element(),documentElement:element(),createElement:element,createElementNS:element,
     addEventListener(){},querySelector:k=>k==='#bank .detail'?get('#bank').children.at(-1):get(k),querySelectorAll:k=>k==='[data-page]'?menu:k==='#bank button'?get('#bank').children.slice(0,4):k==='#moments button'?get('#moments').children:[]}
   let frame
   const nextFrame=stamp=>{
@@ -385,6 +386,11 @@ assert(evaluate('walk.depth===climbs[0] && !massif.hidden && walk.source===path0
 const shape=evaluate('relief')
 assert(shape.gesture)
 const frontPose=evaluate('crestPicture()')
+if(content.about){
+  evaluate('placeByline(.07)')
+  assert.equal(get('#caption').textContent,content.about.title)
+  assert(!get('#imprint').hidden)
+}
 assert(frontPose.fromRidge)
 assert.equal(frontPose.main.length,curve.length)
 assert(frontPose.main.flat().every(Number.isFinite))
@@ -426,6 +432,14 @@ evaluate(`[W,H,shore]=${JSON.stringify(oldWindow)}`)
 evaluate('orbitBy(PI/2)')
 advanceFrames(23)
 near(evaluate('walk.yaw'),Math.PI/2)
+if(content.about&&content.papers.length){
+  evaluate('for(let i=0;i<10;i++)placeByline(.07)')
+  assert.equal(get('#caption').textContent,content.papers[0].name)
+  assert(get('#particulars').innerHTML.includes(content.papers[0].url))
+  evaluate('rest(true);placeByline(.07)')
+  assert(get('#imprint').hidden)
+  evaluate('rest(false);placeByline(.07)')
+}
 assert.notDeepEqual(frontPose.main,evaluate('crestPicture().main'))
 evaluate('orbitBy(-PI/2)')
 advanceFrames(23)

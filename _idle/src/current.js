@@ -72,6 +72,7 @@ function finishGesture(points,aspect=W/wetHeight()){
   if(!points||points.length<2)return
   resetApproach()
   reflectionPath=null
+  entryProject=null
   path0=reducePath(points)
   walk.ready=T
   walk.bloom=false

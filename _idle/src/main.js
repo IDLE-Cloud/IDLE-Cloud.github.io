@@ -137,6 +137,7 @@ function tick(now){
   updateGesture(dt)
   stepMountain(dt,now)
   cameraStep(dt)
+  placeByline(dt)
   if(walk.waterline<1&&now-skyAt>(hardware?135:320)){
     renderer.reflect(background())
     skyAt=now
@@ -164,6 +165,11 @@ function beginSurface(e,fromBank=false){
   if(e.button!==0||!e.isPrimary||(!free&&modal()))return
   e.preventDefault()
   if(document.activeElement?.matches('button,a'))document.activeElement.blur()
+  if(!fromBank&&!inMountain()&&e.clientY<=surfaceY()&&!onRange(e)&&!onWake(e)){
+    skyPress={id:e.pointerId,x:e.clientX,y:e.clientY}
+    glass.setPointerCapture(e.pointerId)
+    return
+  }
   if(free){
     if(inMountain()&&e.clientY<=surfaceY()){hillPointerDown(e);return}
     hideInterface()
@@ -173,7 +179,11 @@ function beginSurface(e,fromBank=false){
     return
   }
   const dismissed=pane==='research'&&selectedProject>=0
-  if(dismissed)focusProject(-1)
+  if(dismissed){
+    // Remember the bank that brought us here, even when the project title folds away.
+    if(!inMountain()&&(onRange(e)||onWake(e)))entryProject=work[selectedProject]
+    focusProject(-1)
+  }
   if(hillPointerDown(e,dismissed,fromBank))return
   const p=toWater([e.clientX,e.clientY])
   p.t=0
@@ -213,6 +223,11 @@ glass.onpointermove=e=>{
   quietSince=weatherClock
 }
 glass.onpointerup=e=>{
+  if(skyPress?.id===e.pointerId){
+    if(Math.hypot(e.clientX-skyPress.x,e.clientY-skyPress.y)<7)toggleStillness()
+    skyPress=null
+    return
+  }
   if(drift?.id===e.pointerId){
     driftSample(e)
     const tap=!drift.trail||drift.trail.length<4
@@ -229,6 +244,7 @@ glass.onpointerup=e=>{
   }
 }
 glass.onlostpointercapture=glass.onpointercancel=e=>{
+  if(skyPress?.id===e.pointerId)skyPress=null
   if(drift?.id===e.pointerId){drift=null;run();return}
   if(!hillPointerUp(e,true)&&drag?.id===e.pointerId)endGesture()
 }

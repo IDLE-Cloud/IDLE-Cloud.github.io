@@ -12,7 +12,7 @@ const face=(family,style,weight,font,type='woff2')=>{
 const fonts=face('IdleSerif','normal','400','Roman.woff2')+
   face('IdleSerif','italic','400','Garamond.woff2')+face('Song','normal','400 600','Song.ttf','ttf')
 const license=['Garamond','Song'].map(f=>'\n<!--\n'+read('fonts/'+f+'.txt').replaceAll('--','—')+'\n-->\n').join('')
-const modules=['core','mist','surface','current','audio','ui','life','reading','along','wake','terrain','fold','mountain','main']
+const modules=['core','mist','surface','current','audio','ui','life','reading','along','wake','terrain','fold','mountain','byline','main']
 const raw=modules.map(name=>read('src/'+name+'.js')).join('\n')
 export function renderSite(content) {
   const pages=readingPages(content)

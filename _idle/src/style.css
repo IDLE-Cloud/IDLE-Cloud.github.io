@@ -27,7 +27,7 @@ nav button,#profile,#backWater,#tide button{
 }
 #rest,#exitRest,#listen{right:calc(var(--x) - 11px)}
 #rest,#exitRest{top:var(--top)}
-#rest svg,#exitRest svg,#listen svg{width:23px;height:23px;stroke-width:1.4}
+#listen svg{width:23px;height:23px;stroke-width:1.4}
 #tide button,#listen{bottom:var(--bottom)}
 #tide button{left:calc(var(--x) - 11px)}
 #tide svg{width:24px;height:24px}
@@ -189,3 +189,88 @@ body:has(#notes:not([hidden])) :is(header,.page,#tide){display:none}
 [data-away] :is(#tide button,#listen):not(:focus-visible){opacity:0;pointer-events:none}
 [data-rest][data-silent] #pool:not(:active){cursor:none}
 [data-rest][data-mountain] #pool[data-return]{cursor:default}
+
+/* Only the landscape occupies the upper right. Keep the previous shortcuts
+   and the accessible actions when tabbing through the site. */
+#rest:not(:focus-visible),#exitRest:not(:focus-visible){
+  clip-path:inset(100%);opacity:0;pointer-events:none;width:1px;height:1px;min-width:1px;min-height:1px
+}
+#rest:focus-visible::before,#exitRest:focus-visible::before{content:attr(aria-label)}
+#vellum,#imprint{
+  position:fixed;inset:0;z-index:1;pointer-events:none;
+}
+#vellum{
+  background:linear-gradient(to bottom,
+    rgba(228,234,229,0) calc(var(--baseline) - 12vh),
+    rgba(226,233,229,.57) calc(var(--baseline) + 2vh),
+    rgba(229,235,231,.87) calc(var(--baseline) + 20vh),
+    rgba(232,236,231,.92) 100%)
+}
+#imprint{
+  inset:0 auto auto 50%;width:min(82vw,32rem);height:auto;
+  color:#1c3741;font-family:var(--cn);letter-spacing:.025em;text-rendering:optimizeLegibility;
+  will-change:opacity,transform;
+}
+#imprintContent{width:100%;pointer-events:none}
+#imprint h1{display:flex;align-items:baseline;gap:1em}
+#imprint h1 small{font:italic 19px/1.25 var(--serif);color:#344f55;font-variant-numeric:lining-nums;letter-spacing:.035em}
+#imprint button{color:inherit;min-height:0;text-align:left;touch-action:none}
+#imprint button,#imprint a{pointer-events:auto}
+#imprint #caption{font:400 clamp(24px,2vw,33px)/1.45 var(--cn);letter-spacing:.18em}
+#imprint[data-type=paper] #caption{font:400 clamp(32px,2.8vw,42px)/1.1 var(--serif);letter-spacing:.015em}
+#signature{font:400 18px/1.33 var(--serif);letter-spacing:.014em;margin:.26em 0 0;color:#3a5358;text-wrap:pretty}
+#signature #authorName{font:italic 21px/1.15 var(--serif);letter-spacing:.028em;color:#1d4146}
+#imprint[data-compact] #signature span{display:none}
+#imprintContent h1{opacity:var(--ink-in)}
+#imprintContent #signature span{opacity:var(--rest-of-names)}
+#authorName{display:inline-block;position:relative;will-change:transform}
+#imprint[data-type=person] #particulars p:not(:has(a)){text-wrap:balance}
+#imprint :is(#signature,h1){text-shadow:0 0 16px #f5f9eee0,0 0 3px #edf2ed69}
+#imprint #particulars{position:relative}
+#particulars p[lang=en]{text-wrap:balance}
+#imprint[data-compact] #signature{margin-top:.09em}
+#imprint[data-compact][data-type=paper] #signature{visibility:hidden}
+#imprint[data-type=paper] #signature #authorName{margin-inline:.07em}
+#imprint[data-type=paper] #signature #leadNames:empty+#authorName{margin-left:0}
+#imprint[data-type=paper] #signature #authorName:hover{text-decoration:underline;text-decoration-color:#74483560;text-underline-offset:.2em}
+@media(max-width:355px){
+  #imprint h1{gap:9px}
+  #imprint h1 small{font-size:14px}
+  #imprint[data-type=paper] #caption{font-size:25px}
+  #particulars p[lang=en]{font-size:19px}
+}
+#imprint:is([data-type=paper],[data-open]) #authorName:hover,#caption:hover,#imprint a:hover{color:#834e36}
+#particulars{margin-top:clamp(13px,2.65vh,31px);font-size:clamp(16px,1.1vw,18px);line-height:1.93;text-wrap:pretty;letter-spacing:.036em}
+#particulars p{margin:0 0 .55em}
+#particulars p[lang=en]{font:400 clamp(22px,1.7vw,29px)/1.3 var(--serif);letter-spacing:.014em}
+#particulars footer,#particulars p:has(a){display:flex;flex-wrap:wrap;align-items:baseline;gap:.25em 1.5em;margin:1.1em 0 0}
+#particulars p:has(a){font:400 19px/1.5 var(--serif);font-variant-numeric:lining-nums;letter-spacing:.015em}
+#particulars footer{font-size:14px;letter-spacing:.09em}
+#particulars a{
+  pointer-events:auto;color:#354f55;text-decoration:underline;text-decoration-thickness:.7px;
+  text-underline-offset:.31em;text-decoration-color:#50666970
+}
+#particulars a:hover{text-decoration-color:currentColor}
+#imprint[inert] button,#imprint #particulars[inert] a{pointer-events:none}
+[data-mountain]:not([data-rest]) #profile:not(:focus-visible){opacity:0;pointer-events:none}
+@media(max-width:645px){
+  #imprint{width:83vw}
+  #imprint h1{gap:12px}
+  #imprint h1 small{font-size:16px}
+  #imprint #caption{font-size:22px}
+  #imprint[data-type=paper] #caption{font-size:29px}
+  #signature{font-size:16.5px}
+  #signature #authorName{font-size:19px}
+  #particulars{font-size:15px;line-height:1.9;text-wrap:pretty}
+  #particulars p[lang=en]{font-size:21px}
+  #particulars p:has(a){font-size:17px;gap:.35em 1em}
+}
+@media(max-height:540px){
+  #imprint{width:min(79vw,35rem)}
+  #imprint #caption{font-size:21px}
+  #imprint[data-type=paper] #caption{font-size:26px}
+  #signature,#signature #authorName{font-size:17px}
+  #particulars{font-size:14px;line-height:1.7;margin-top:10px}
+  #particulars p[lang=en],#particulars p:has(a){font-size:18px}
+  #particulars p:has(a),#particulars footer{margin-top:.62em}
+}

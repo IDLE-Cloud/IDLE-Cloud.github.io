@@ -25,6 +25,14 @@
     <button id="wave" aria-label="江潮" aria-pressed="false"><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M1 9c6 0 7-5 13-5 5 0 5 5 10 5h4M2 14c6 0 7-4 12-4 4 0 5 4 10 4h4m-20 4q6-4 12 0"/></svg></button>
   </div>
 </main>
+<div id="vellum" hidden aria-hidden="true"></div>
+<article id="imprint" hidden aria-labelledby="caption">
+  <div id="imprintContent" aria-live="polite" aria-atomic="true">
+    <h1><button id="caption" aria-label="个人介绍" aria-expanded="false" aria-controls="particulars"></button><small id="venue"></small></h1>
+    <div id="signature"><span id="leadNames"></span><button id="authorName" aria-label="作者" lang="en"></button><span id="tailNames"></span></div>
+    <div id="particulars"></div>
+  </div>
+</article>
 <div id="reading" hidden>
   <section id="research" class="page" hidden aria-label="研究">
     <div id="bank" role="group" aria-label="项目"></div>
@@ -44,12 +52,8 @@
     </a>
     <button data-page="life" aria-label="生活" aria-controls="life" aria-expanded="false"></button>
     <button data-page="research" aria-label="研究" aria-controls="research" aria-expanded="false"></button>
-    <button id="rest" aria-label="发呆" aria-keyshortcuts="Space" aria-description="收起界面，自在划水">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/></svg>
-    </button>
-    <button id="exitRest" aria-label="返回" aria-keyshortcuts="Escape Space" hidden>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h5V4m8 0v5h5m0 6h-5v5m-8 0v-5H3"/></svg>
-    </button>
+    <button id="rest" aria-label="发呆" aria-keyshortcuts="Space" aria-description="收起界面，自在划水"></button>
+    <button id="exitRest" aria-label="返回" aria-keyshortcuts="Escape Space" hidden></button>
     <button id="listen" aria-label="开启环境声" aria-pressed="false">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M3 9h4l5-4v14l-5-4H3z"/>
