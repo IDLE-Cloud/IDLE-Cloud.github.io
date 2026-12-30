@@ -1,5 +1,7 @@
 // The two sections share the shoreline and the visitor's current gesture.
-const work=/*WORK*/[]
+const catalog=/*WORK*/[]
+const projectByPath=new Map(catalog.map(p=>[p.url,p]))
+const work=catalog.filter(p=>p.featured)
 let nearShore=0,glance=0,shoreAlpha=1,oldBank=-1,hoveredWork=-1
 let facing=0,push=0,pan=0,selectedProject=-1
 let previousW=0,previousH=0
@@ -39,7 +41,7 @@ function rise(){return (facing>0?-.031*facing:-shore*.106*facing)*H*(1-smooth(.3
 function cameraStep(dt){
   const wanted=pane==='research'?1:pane==='life'?-1:0
   const zoom=selectedProject>=0&&wanted===1?1:0
-  const parallax=zoom?(1.5-selectedProject)*.022:0
+  const parallax=zoom?((work.length-1)*.5-selectedProject)*.022:0
   const slide=(-.063*wanted+parallax)*bankGain()
   const room=H-surfaceY()
   const lit=free||modal()?0:min(1-smooth(.79,.94,walk.waterline),smooth(70,102,room))
@@ -98,19 +100,17 @@ function enterResearch(){
 }
 function focusProject(i){
   resetApproach()
+  entryProject=null
   selectedProject=i
   for(const b of $$('#bank button'))b.setAttribute('aria-pressed',String(Number(b.dataset.n)===i))
   const info=$('#bank .detail')
   info.replaceChildren();info.hidden=i<0
   if(i>=0){
     const p=work[i]
-    const paper=byPath('/about/')?.papers.includes(p.name)
-    const name=document.createElement(p.post||paper?'a':'strong'),tag=document.createElement('small'),when=document.createElement('time'),link=document.createElement('a')
+    const name=document.createElement('a'),tag=document.createElement('small'),when=document.createElement('time'),link=document.createElement('a')
     name.textContent=p.name
-    if(p.post||paper){
-      name.className='project-reading'
-      name.href=p.post?'/blog/'+p.post+'/':'/about/#paper-'+p.name
-    }
+    name.className='project-reading'
+    name.href=p.url
     tag.textContent=p.purpose
     when.textContent=p.updated.replaceAll('-','.')
     when.dateTime=p.updated
@@ -120,6 +120,7 @@ function focusProject(i){
     link.setAttribute('aria-label',p.name+' GitHub')
     info.append(name,tag,when,link)
     dropScreen(bankPoint(i),1.31)
+    prepareMountain()
   }
   placeBank()
   run()
@@ -149,7 +150,8 @@ function bankPoint(i){
   // In a shallow strip of water, leave the corners clear for weather
   // and sound. Space the reflections below the two shoreline targets.
   const inset=clamp(.06+63/W,.12,.27)*(1-smooth(155,225,room))
-  const x=W*clamp(fx[i]+(pan+.063)*.28,max(.12,inset),min(.88,1-inset))
+  const position=work.length===4?fx[i]:(work.length===1 ? .5 : .2+.6*i/(work.length-1))
+  const x=W*clamp(position+(pan+.063)*.28,max(.12,inset),min(.88,1-inset))
   const dy=clamp(room*.159,47,86)*fy[i]+18
   const y=surfaceY()+max(i===0||i===work.length-1?68:55,dy)
   return fanPoint(1,i,work.length,x,min(H-23,y))

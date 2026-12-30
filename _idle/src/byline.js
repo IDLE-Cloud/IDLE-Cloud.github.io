@@ -5,41 +5,47 @@ const caption=$('#caption'), authorName=$('#authorName'), detailsBox=$('#particu
 const sourcePage=byPath('/about/')
 const portrait=sourcePage?.portrait
 const bibliography=portrait?.works||[]
-let skyPress=null, entryProject=null, originAngle=0, angleSlot=0, currentSlot=-1
+let skyPress=null, entryProject=null, angleSlot=0, currentSlot=-1
 let readingAlpha=1,lastDepth=-1,lastKey=''
 function toggleStillness(){
   rest(!free)
   if(free)hideInterface()
 }
-function chooseOrigin(){
-  const p=pane==='research'?(work[selectedProject]||entryProject):null
-  const found=p?bibliography.findIndex(row=>row.name===p.name):-1
-  originAngle=found===0?PI/2:found===1?-PI/2:0
+let sideViews=[]
+function chooseOrigin(project=pane==='research'?(entryProject||work[selectedProject]||null):null){
+  activeProject=project
   entryProject=null
+  sideViews=projectViews(project)
   angleSlot=0
-  if(p)angleSlot=found+1
   currentSlot=-1;readingAlpha=1;lastDepth=-1
+  anchorName=null
 }
 function changeFace(slot){
-  const paper=bibliography[slot-1]
-  const previous=currentSlot
-  const oldSpot=previous!==-1?authorName.getBoundingClientRect():null
+  const {paper,article}=sideViews[slot-1]||{}
+  const project=!paper&&activeProject
+  const wasDate=imprint.dataset.type==='project'
+  const oldSpot=currentSlot>=0&&!wasDate&&!project&&!authorName.hidden?authorName.getBoundingClientRect():null
   const hadFocus=imprint.contains(document.activeElement)
-  imprint.dataset.type=paper?'paper':'person'
-  caption.textContent=paper?.name||sourcePage.title
-  $('#venue').textContent=paper?.venue||''
+  imprint.dataset.type=paper?'paper':project?'project':'person'
+  caption.textContent=paper?.name||project?.name||sourcePage.title
+  $('#venue').textContent=paper?.venue||project?.tag||''
   $('#leadNames').textContent=paper?.before||''
   $('#tailNames').textContent=paper?.after||''
   caption.setAttribute('aria-label',caption.textContent)
-  authorName.textContent=paper?paper.author:portrait.author
+  if(project){
+    authorName.textContent=(article?.date||project.updated).replaceAll('-','.')
+    authorName.setAttribute('aria-label',authorName.textContent+' · 项目目录')
+    projectText(project,article)
+  }else{
+    authorName.textContent=paper?paper.author:portrait.author
+    authorName.setAttribute('aria-label',authorName.textContent+(paper?' · 个人介绍':''))
+    detailsBox.innerHTML=(paper||portrait).lines.join('')
+  }
   authorName.hidden=!authorName.textContent
-  authorName.setAttribute('aria-label',authorName.textContent+(paper?' · 个人介绍':''))
-  // Each fragment is rendered and escaped by the same build as /about/.
-  detailsBox.innerHTML=(paper||portrait).lines.join('')
   if(hadFocus&&!imprint.contains(document.activeElement))caption.focus({preventScroll:true})
   currentSlot=slot
   lastDepth=-1;lastKey=''
-  if(oldSpot)anchorName=oldSpot
+  anchorName=oldSpot
 }
 function pushIn(){
   if(free||modal())return
@@ -47,8 +53,16 @@ function pushIn(){
   seekMountain(walk.end>.83?bankDepth:1)
 }
 function toAuthor(){
+  if(imprint.dataset.type==='project')return openReading(byPath('/projects/'))
   if(!currentSlot)return pushIn()
-  const delta=walk.turn+originAngle
+  if(activeProject){
+    // The name leads to the person, without replacing the ridge under them.
+    activeProject=null
+    sideViews=projectViews(null)
+    setReadingTitle(null)
+    if(location.protocol!=='file:')history.pushState(null,'','/'+viewHash())
+  }
+  const delta=walk.turn
   orbitBy(-delta+tau*round(delta/tau))
   if(walk.end<.84)seekMountain(1)
 }
@@ -57,16 +71,15 @@ waterTarget(authorName,toAuthor)
 let anchorName=null
 function placeByline(dt){
   const d=walk.depth
-  if(!portrait||d<.265||free||modal()){
+  if((!portrait&&!activeProject)||d<.265||free||modal()){
     if(!imprint.hidden){imprint.hidden=vellum.hidden=true;lastDepth=-1}
     return
   }
   // The angle belongs to the hand. The small view shift on hover never turns a page.
-  const angle=walk.turn+originAngle,side=sin(angle)
-  const f=abs(side)
-  // With one paper, both profiles of the ridge lead to the same work.
-  const paper=side<0 && bibliography.length>1 ? 2 : 1
-  angleSlot=bibliography.length && f>(angleSlot ? .487 : .61) ? paper : 0
+  const side=sin(walk.turn)
+  // Only related views exist. An unlinked project stays readable at any angle.
+  const next=side<0&&sideViews.length>1?2:1
+  angleSlot=sideViews.length&&abs(side)>(angleSlot ? .487 : .61)?next:0
   if(currentSlot===-1)changeFace(angleSlot)
   if(angleSlot!==currentSlot){
     readingAlpha=max(0,readingAlpha-5.9*dt)

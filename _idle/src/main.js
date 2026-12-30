@@ -181,8 +181,9 @@ function beginSurface(e,fromBank=false){
   const dismissed=pane==='research'&&selectedProject>=0
   if(dismissed){
     // Remember the bank that brought us here, even when the project title folds away.
-    if(!inMountain()&&(onRange(e)||onWake(e)))entryProject=work[selectedProject]
+    const source=!inMountain()&&(onRange(e)||onWake(e))?work[selectedProject]:null
     focusProject(-1)
+    entryProject=source
   }
   if(hillPointerDown(e,dismissed,fromBank))return
   const p=toWater([e.clientX,e.clientY])

@@ -64,7 +64,7 @@ function waterTrack(field,points){
     }
     return l
   }
-  const track=m?points.map(p=>({x:(p.x*m.aspect-m.ox)*m.scale,z:(p.y-m.oz)*m.scale})):mountainSpine(null,1).nodes
+  const track=m?points.map(p=>({x:(p.x*m.aspect-m.ox)*m.scale,z:(p.y-m.oz)*m.scale})):mountainSpine(points,1).nodes
   return track.map(({x,z})=>{
     const i=cell(x),j=cell(z),k=j*n+i
     const a=(x-axis[i])/(axis[i+1]-axis[i]),b=(z-axis[j])/(axis[j+1]-axis[j])

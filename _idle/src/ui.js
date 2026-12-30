@@ -41,8 +41,10 @@ function viewHash(name=pane,mountain=inMountain()){
   return (mountain?'#/mountain':'')+(name?(mountain?'/':'#/')+name:'')
 }
 function rememberView(hash,replace=false){
-  if(location.hash===hash)return
-  try{history[replace?'replaceState':'pushState'](null,'',location.pathname+location.search+hash)}
+  const project=projectByPath.has(location.pathname)
+  if(project&&inMountain())return
+  if(!project&&location.hash===hash)return
+  try{history[replace?'replaceState':'pushState'](null,'',(project?'/':location.pathname)+location.search+hash)}
   catch{location.hash=hash}
 }
 function layout(name){
@@ -69,16 +71,27 @@ function restoreRoute(){
   if(!pool)return
   const item=byPath(location.pathname)
   if(!item&&modal())closeNotes(true)
+  const project=projectByPath.get(location.pathname)||item&&projectByPath.get(history.state?.projectUrl)
+  if(project){
+    showProject(project,true)
+    if(!item)return
+  }
   const hash=item?(history.state?.from??'#/'+item.side):location.hash
   const [first,second]=hash.slice(2).split('/')
   if(free&&first==='idle')return
   if(free)rest(false)
   const high=first==='mountain',name=high?second:first
   layout(['research','life'].includes(name)?name:'')
-  if(high!==inMountain())seekMountain(high?bankDepth:0,false)
+  if(!project&&high&&inMountain()&&activeProject){
+    chooseOrigin(null)
+    walk.source=path0
+    walk.frame=-1e4
+  }
+  if(!project&&high!==inMountain())seekMountain(high?bankDepth:0,false)
   if(first==='idle')rest(true)
   if(item){
-    const paper=location.hash.startsWith('#paper-')?location.hash.slice(7):''
+    let paper=''
+    if(location.hash.startsWith('#paper-'))try{paper=decodeURIComponent(location.hash.slice(7))}catch{}
     readInPlace(item,paper,history.state?.offset)
   }
 }

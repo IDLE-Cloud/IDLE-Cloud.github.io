@@ -5,25 +5,34 @@ import assert from 'node:assert/strict'
 import vm from 'node:vm'
 const read = file => readFileSync(new URL(file,import.meta.url),'utf8')
 import {readContent,scriptData,readingPages} from './content.mjs'
+import {indexPages} from './build.mjs'
 import {fileURLToPath} from 'node:url'
 const page=read('dist/index.html')
 const content=readContent(fileURLToPath(new URL('content/',import.meta.url)))
-const {projects,posts:articles}=content
-const pages=readingPages(content)
+const {posts:articles}=content
+const projects=content.projects.filter(p=>p.featured)
+const pages=indexPages(content)
+const full=readingPages(content)
+for(const row of pages.filter(r=>r.asset)){
+  assert.match(row.asset,/^\/read\/[a-f0-9]{24}\.json$/)
+  assert.equal(JSON.parse(read('dist'+row.asset)).body,full.find(p=>p.url===row.url).body)
+  assert(!row.body)
+}
 const newest=pages.filter(p=>p.slug).slice(0,4)
 const code=page.match(/<script>([\s\S]*?)<\/script>/)[1]
-for(const module of ['core','mist','surface','current','audio','ui','life','reading','wake','terrain','fold','mountain','byline','main']){
+for(const module of ['core','mist','surface','current','audio','ui','life','reading','wake','terrain','fold','mountain','projects','byline','main']){
   const source=read('src/'+module+'.js').replace('/*READINGS*/[]',()=>scriptData(pages))
   assert(code.includes(source),'Rebuild '+module)
 }
 for(const part of read('src/along.js').split('/*WORK*/[]'))assert(code.includes(part),'Rebuild along')
 assert(page.includes(read('src/style.css')) && !/<(img|iframe|video)\b/.test(page.split('<script>')[0]))
-assert.equal(projects.length,4)
+assert(projects.length<=4)
 const markup=page.split('<script>')[0]
 assert.equal(new Set([...markup.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1])).size,[...markup.matchAll(/\bid="([^"]+)"/g)].length)
 for(const p of projects)assert(code.includes(p.name))
 const runtime=code.replace('const readings='+scriptData(pages),'const readings=[]')
-assert(!runtime.includes('fetch('))
+assert.equal(runtime.match(/\bfetch\(/g)?.length,1)
+assert(runtime.includes("fetch(item.asset,{signal:request.signal,mode:'same-origin',redirect:'error'})"))
 assert(!/idle-cloud\.github\.io|学术主页|location\.(assign|replace)\(/i.test(page))
 // UI labels belong in the accessibility tree only. Include hidden panes and
 // hover titles: they cannot be checked just by inspecting the first frame.
@@ -74,7 +83,7 @@ function visit(search='',matches=false,hiddenStart=false,bundle=code){
   get('#notes').hidden=true
   const menu=['life','research'].map(page=>Object.assign(get('nav-'+page),{dataset:{page}}))
   const doc={fonts:{status:'loaded'},activeElement:element(),documentElement:element(),createElement:element,createElementNS:element,
-    addEventListener(){},querySelector:k=>k==='#bank .detail'?get('#bank').children.at(-1):get(k),querySelectorAll:k=>k==='[data-page]'?menu:k==='#bank button'?get('#bank').children.slice(0,4):k==='#moments button'?get('#moments').children:[]}
+    addEventListener(){},querySelector:k=>k==='#bank .detail'?get('#bank').children.at(-1):get(k),querySelectorAll:k=>k==='[data-page]'?menu:k==='#bank button'?get('#bank').children.slice(0,-1):k==='#moments button'?get('#moments').children:[]}
   let frame
   const nextFrame=stamp=>{
     const cb=frame
@@ -102,7 +111,10 @@ function visit(search='',matches=false,hiddenStart=false,bundle=code){
   }
   const sandbox=vm.createContext({
     document:doc,window:element(),performance:{now:()=>clock},matchMedia:()=>({matches,addEventListener(){}}),
-    location,history,
+    location,history,AbortController,fetch:async asset=>{
+      assert(pages.some(p=>p.asset===asset))
+      return {ok:true,json:async()=>JSON.parse(read('dist'+asset))}
+    },
     innerWidth:hiddenStart?0:140,innerHeight:hiddenStart?0:112,devicePixelRatio:1,URLSearchParams,
     requestAnimationFrame:cb=>{frame=cb;return 1},addEventListener(){},clearTimeout(){},setTimeout(){},
     get localStorage(){throw Error('Visitor UI touched local storage')}
@@ -148,6 +160,31 @@ function visit(search='',matches=false,hiddenStart=false,bundle=code){
   v.evaluate('innerWidth=140;innerHeight=112;measure()')
   assert(v.evaluate('pool && Number.isFinite(shore)'))
   assert(v.nextFrame(100))
+}
+// Enter a real project directly and via a stroke. Scene changes must never
+// replace a user's ridge, or attach the profile's paper to an unrelated work.
+if(content.projects.length){
+  const {evaluate:run,get}=visit()
+  run("history.replaceState(null,'',catalog[0].url);restoreRoute();placeByline(.07)")
+  assert(run("walk.depth===1&&walk.source===catalog[0]&&activeProject===catalog[0]"))
+  assert.equal(get('#caption').textContent,content.projects[0].name)
+  run("seekMountain(0);walk.depth=0;walk.flight=null;finishGesture(makeExample())")
+  const stroke=run('path0')
+  for(const p of content.projects.slice(0,6)){
+    run('showProject(projectByPath.get('+JSON.stringify(p.url)+'));walk.depth=1;placeByline(.07)')
+    assert.equal(run('location.pathname'),p.url)
+    assert.equal(get('#caption').textContent,p.name)
+    assert.equal(run('walk.source'),stroke)
+    assert.equal(run('path0'),stroke)
+    if(!p.posts.length&&!p.papers.length){
+      run('orbitBy(1.3);for(let i=0;i<15;i++)placeByline(.08)')
+      assert.equal(run('currentSlot'),0)
+      assert.equal(get('#caption').textContent,p.name)
+    }
+  }
+  run('seekMountain(0)')
+  assert.equal(run('location.pathname'),'/')
+  assert.equal(run('path0'),stroke)
 }
 // Start at the published address as well as the original preview. Advance
 // only the frames the page actually requested. Calling tick() unconditionally
@@ -254,7 +291,8 @@ if(!articles.length){
 }else{
   assert.equal(get('#moments').children.length,Math.min(articles.length,4))
   get('#moments').children[0].onclick()
-  assert.equal(get('#leaf').innerHTML,newest[0].body)
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.equal(get('#leaf').innerHTML,full.find(p=>p.url===newest[0].url).body)
   assert.equal(get('#notes').hidden,false)
   get('#backWater').onclick()
   assert.equal(get('#notes').hidden,true)
@@ -268,7 +306,7 @@ step(2)
 assert.equal(evaluate('pane'),'research')
 assert.equal(evaluate('path0'),mark)
 assert.equal(get('#bank').children.length,projects.length+1)
-if(content.about){
+if(content.about&&projects.length){
   const originalPool=evaluate('pool')
   evaluate("focusProject(0);openReading(byPath('/about/'))")
   assert.equal(get('#notes').hidden,false)
@@ -294,6 +332,7 @@ for(let i=0;i<projects.length;i++){
   point.onclick()
   const info=get('#bank').children.at(-1)
   assert.equal(info.children[0].textContent,projects[i].name)
+  assert.equal(info.children[0].href,projects[i].url)
   assert.equal(info.children.at(-1).href,'https://github.com/IDLE-Cloud/'+projects[i].name)
   assert.equal(info.children.at(-1).innerHTML.replace(/<[^>]+>/g,'').trim(),'')
   point.onclick()
@@ -552,7 +591,7 @@ assert.equal(evaluate('pane'),'research')
 step(2)
 ringCount=0
 evaluate('drawShore()')
-assert(ringCount>0)
+assert(projects.length?ringCount>0:ringCount===0)
 context2d.stroke=arc
 cold.onclick()
 assert(!evaluate('pane'))
@@ -617,7 +656,7 @@ const poseBefore=evaluate('[walk.depth,walk.yaw]')
 get('nav-research').onclick()
 assert(evaluate('inMountain()&&viewHash()==="#/mountain/research"'))
 advanceFrames(22)
-evaluate('focusProject(3)')
+evaluate('focusProject(work.length-1)')
 advanceFrames(22)
 assert(evaluate('deckScale()<1.1&&deckScale()>=1+2*abs(pan)'))
 get('nav-life').onclick()
@@ -699,7 +738,7 @@ advanceFrames(10)
 assert(evaluate('!inMountain()&&walk.source===path0&&walk.shown>0'))
 // Compare visible hit areas at phone, landscape and desktop sizes. Links
 // on the mountain must not end up underneath the sound control.
-evaluate("layout('research');focusProject(3)")
+evaluate("layout('research');focusProject(work.length-1)")
 for(const [width,height] of [[320,640],[390,844],[680,756],[844,390],[1280,720],[1440,900]]){
   evaluate(`W=${width};H=${height};shore=clamp(.335+(.98-W/H)*.036,.29,.36)`)
   for(const level of ['shore','levelAt(bankDepth)']){
@@ -716,6 +755,7 @@ for(const [width,height] of [[320,640],[390,844],[680,756],[844,390],[1280,720],
       for(const [a,b] of links.slice(0,i))assert(Math.abs(x-a)>=hitWidth||Math.abs(y-b)>=44)
       for(const [a,b,w] of shores)assert(Math.abs(x-a)>=(w+hitWidth)/2||y-b>=52)
     }
+    if(!projects.length)continue
     const detailTop=parseFloat(doc.querySelector('#bank .detail').style.top)
     assert(detailTop+52<height-68,`${width} x ${height}, ${level}, link top ${detailTop}`)
   }

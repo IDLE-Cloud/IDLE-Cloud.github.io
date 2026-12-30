@@ -274,3 +274,55 @@ body:has(#notes:not([hidden])) :is(header,.page,#tide){display:none}
   #particulars p[lang=en],#particulars p:has(a){font-size:18px}
   #particulars p:has(a),#particulars footer{margin-top:.62em}
 }
+
+/* Project names use the same Roman face as a publication. The date opens
+   the full catalogue without adding a separate control to the scene. */
+#imprint[data-type=project] #caption{
+  font:400 clamp(30px,2.85vw,42px)/1.14 var(--serif);letter-spacing:.012em;
+  white-space:normal;overflow-wrap:anywhere;min-width:0
+}
+#imprint[data-type=project] #venue{font-size:clamp(16px,1.46vw,20px)}
+#imprint[data-type=project] #authorName{
+  font-size:18px;letter-spacing:.055em;font-variant-numeric:lining-nums;
+  text-decoration:underline;text-underline-offset:.26em;text-decoration-color:#50666959;text-decoration-thickness:1px
+}
+#imprint[data-type=project] #particulars>p{font-size:clamp(18px,1.52vw,24px);letter-spacing:.09em}
+#imprint[data-type=project] #particulars footer{max-width:100%;font:400 20px/1.46 var(--serif);letter-spacing:.015em;font-variant-numeric:lining-nums}
+#particulars .latest-post{font:16px/1.8 var(--cn);text-overflow:ellipsis;overflow:hidden;max-width:100%}
+#particulars .article-title a{white-space:normal;overflow-wrap:anywhere}
+#leaf .archive li>div{min-width:0}
+#leaf .archive li small{display:block;font:14px/1.85 var(--cn);letter-spacing:.05em;color:#d1dee1;margin-top:.23em}
+#leaf .archive li small a{text-decoration:underline;text-underline-offset:.26em}
+#leaf .archive li time{font-variant-numeric:lining-nums;white-space:nowrap}
+#leaf .papers footer{flex-wrap:wrap}
+#leaf .papers footer a[href^="/projects/"]{font-family:var(--serif);font-size:19px}
+@media(max-width:520px){
+  #imprint[data-type=project] #caption{font-size:28px}
+  #imprint[data-type=project] #particulars footer{font-size:18px}
+  #leaf .archive li{gap:1em}
+}
+
+/* The index opens in the foreground mist. The landscape keeps running in
+   the clear strip at the top, even when the directory runs to many pages. */
+#reading:has(#notes[data-directory]:not([hidden]))::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(to bottom,transparent 0,#dce7e34f 11%,#dfe8e4de 22%,#e6ebe7f5 50%,#e9ede9 100%);
+  animation:read-in .46s ease-out both
+}
+#reading #notes[data-directory]{
+  inset:20% 0 0;background:transparent;color:#193943;
+  padding:clamp(28px,5vh,60px) max(8.5vw,(100vw - 32rem)/2) 14vh;
+  mask-image:linear-gradient(transparent,#000 27px,#000 calc(100% - 28px),transparent)
+}
+#notes[data-directory] #leaf{max-width:none}
+#notes[data-directory] #leaf h1{font:400 clamp(22px,2vw,30px)/1.4 var(--cn);letter-spacing:.16em;margin:0 0 1.3em}
+#notes[data-directory] #leaf .archive li{gap:clamp(16px,3.4vw,58px);margin:0 0 1.35em;line-height:1.6}
+#notes[data-directory] #leaf time{color:#496369;font-size:clamp(16px,1.3vw,19px)}
+#notes[data-directory] #leaf .archive small{color:#465e60}
+#notes[data-directory] #leaf .archive a:hover{color:#824c36}
+#notes[data-directory] #leaf .archive li small a{display:inline;text-decoration-color:#46656266}
+#notes[data-directory][data-side=research] #leaf .archive li>div>a{font:400 clamp(21px,1.7vw,25px)/1.2 var(--serif);letter-spacing:.014em}
+#notes[data-directory] a[aria-current]{text-decoration:underline;text-decoration-color:#50666970;text-underline-offset:.23em}
+@media(max-height:500px){
+  #reading #notes[data-directory]{top:14%;padding-top:38px}
+}

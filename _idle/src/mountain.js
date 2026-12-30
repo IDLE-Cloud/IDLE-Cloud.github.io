@@ -21,7 +21,7 @@ function releasePreview(){
 }
 function prepareMountain(){
   if(!hardware||typeof Worker==='undefined'||inMountain()||free||drag)return
-  const source=path0
+  const source=path0||work[selectedProject]||null
   if((relief&&usedGesture===source)||prepared?.source===source)return
   releasePreview()
   const preview=prepared={source,aspect:pathAspect}
@@ -98,7 +98,7 @@ function seekMountain(dest,historyChange=true,glide=true){
     if(drag)endGesture()
     walk.bloom=false
     chooseOrigin()
-    walk.source=path0
+    walk.source=path0||activeProject
     walk.aspect=pathAspect
     if(usedGesture!==walk.source)walk.frame=-1e4
     walk.depth=walk.shown
@@ -118,7 +118,11 @@ function seekMountain(dest,historyChange=true,glide=true){
   const cross=abs(min(walk.depth,bankDepth)-min(walk.end,bankDepth))/bankDepth
   const duration=.42+distance*.86+cross*(after?2.55:1.01)
   walk.flight=glide&&distance>.003?{start:walk.depth,age:0,duration}:null
-  if(before!==after&&historyChange)rememberView(viewHash(),!after)
+  if(before!==after&&historyChange){
+    if(after&&activeProject)recordProject(activeProject)
+    else rememberView(viewHash(),!after)
+  }
+  if(!after&&activeProject)setReadingTitle(null)
   if(before!==after)ridgeStatus()
   run()
 }
@@ -203,7 +207,7 @@ function crestPicture(){
 function partingWake(){
   const cam=walk.cam
   if(!cam||!walk.sketch||cam.u>=.82)return
-  const appear=walk.source?1:smooth(.014,.194,cam.u)
+  const appear=walk.source?.length?1:smooth(.014,.194,cam.u)
   paint.globalAlpha=appear*(1-smooth(.22,.765,cam.u))*(free?shoreAlpha:1)
   drawWake(walk.sketch.map(landscapePoint),{water:true,live:true})
   paint.globalAlpha=1

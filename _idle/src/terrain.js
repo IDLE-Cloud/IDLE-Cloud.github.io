@@ -23,6 +23,18 @@ function mountainSpine(points,aspect){
       })
     }
   }
+  // A stable divide per project when a visitor hasn't drawn a stroke.
+  // The same function runs in the worker and on the main thread.
+  if(!nodes.length&&points?.slug){
+    let seed=7
+    for(const c of points.slug)seed=(Math.imul(31,seed)+c.charCodeAt(0))>>>0
+    const rnd=randomSource(seed),a=rnd()*2*PI,b=rnd()*2*PI
+    const width=.36+.24*rnd(),rate=5.7+4.5*rnd()
+    nodes=Array.from({length:n+1},(_,i)=>{
+      const s=i/n
+      return {x:(s-.5)*5.32,z:width*sin(s*rate+a)+.18*sin(s*16+b)+.07*sin(s*29+a),s}
+    })
+  }
   if(!nodes.length)nodes=Array.from({length:n+1},(_,i)=>{
     const s=i/n
     return {x:(s-.5)*5.32,z:-.09+.22*sin(s*7.6+.3)+.12*sin(s*18-.5),s}
