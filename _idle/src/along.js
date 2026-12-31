@@ -107,6 +107,7 @@ function focusProject(i){
   info.replaceChildren();info.hidden=i<0
   if(i>=0){
     const p=work[i]
+    river.handOver(p)
     const name=document.createElement('a'),tag=document.createElement('small'),when=document.createElement('time'),link=document.createElement('a')
     name.textContent=p.name
     name.className='project-reading'
@@ -267,7 +268,7 @@ function drawShore(){
 function drawDeck(){
   if(walk.depth||walk.end||walk.approach)partingWake()
   else if(!drag&&abs(facing)>.001)drawReflection()
-  else marks()
+  else if(!river.filament())marks()
   drawShore()
 }
 function advancePlace(dir){
@@ -279,5 +280,5 @@ function advancePlace(dir){
   }else openPage(dir>0?'research':'life')
 }
 function initDeck(){
-  addEventListener('wheel',travelWheel,{passive:true})
+  addEventListener('wheel',travelWheel,{passive:false})
 }

@@ -63,6 +63,8 @@ function readInPlace(item,paper='',scroll=0){
   function show(body){
     // Only markup rendered by our Markdown build, never visitor input.
     leaf.innerHTML=body
+    if(!box.hasAttribute('data-directory'))scripture.open()
+    else scripture.reset()
     box.removeAttribute('aria-busy')
     box.scrollTop=scroll
     if(item.url==='/projects/'&&activeProject&&!scroll){
@@ -110,8 +112,11 @@ function showNote(i){
   chosen=i
   openReading(moments[i])
 }
-function closeNotes(fromHistory=false){
+function closeNotes(fromHistory=false,immediate=false){
   if(!modal())return
+  if(!fromHistory&&!immediate&&scripture.reverse())return
+  scripture.reset()
+  $('#reading').removeAttribute('data-rolled')
   if(!fromHistory&&history.state?.depth){history.go(-history.state.depth);return}
   if(!fromHistory&&location.protocol!=='file:'){
     history.replaceState(null,'',(inMountain()&&activeProject?.url)||'/'+viewHash())
@@ -157,3 +162,7 @@ document.addEventListener('click',e=>{
   if(fragment.startsWith('paper-'))try{paper=decodeURIComponent(fragment.slice(6))}catch{}
   openReading(item,paper)
 })
+$('#notes').addEventListener('scroll',()=>{
+ scripture.scroll()
+ $('#reading').toggleAttribute('data-rolled',$('#notes').scrollTop>25)
+},{passive:true})

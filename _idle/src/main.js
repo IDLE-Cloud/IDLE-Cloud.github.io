@@ -4,7 +4,7 @@ const glass=$('#pool')
 let lastTime=0,skyAt=-1000,frameId=0,resizeId
 let mirror=null
 function background(){
-  if(walk.mist<1)paintSky(skyContext,air.width,air.height)
+  if(walk.mist<1){paintSky(skyContext,air.width,air.height);river.scenery()}
   if(!walk.cam||walk.cam.u<=.47||massif.hidden)return air
   // Keep the unblended sky behind the approaching mountains. Only the
   // reflection needs a composite of the two overlapping canvases.
@@ -33,6 +33,8 @@ function measure(){
   makeRain()
   air.width=skybox.width;air.height=skybox.height
   pen.width=round(W*px);pen.height=round(H*px)
+  river.prepare();scripture.prepare()
+  walk.waterline=shore
   renderer.size(background(),pool)
   pool.advance(.042,0)
   renderer.draw(pool,crest,travel)
@@ -63,7 +65,7 @@ function makeRain(){
 }
 function falling(){
   const bank=walk.waterline||shore
-  const room=(1-flow)**1.4*(1-.54*abs(facing)*shoreAlpha)*(1-smooth(.12,.72,walk.shown))
+  const room=river.state.rain*(1-flow)**1.4*(1-.54*abs(facing)*shoreAlpha)*(1-smooth(.12,.72,walk.shown))
   if(walk.depth>.002){
     paint.globalAlpha=(1-walk.mist)*walk.mist*.69
     paint.drawImage(mistField,0,-.18*H,W,H*1.3)
@@ -135,10 +137,11 @@ function tick(now){
   lastTime=now
   T+=dt
   updateGesture(dt)
+  river.advance(dt)
   stepMountain(dt,now)
   cameraStep(dt)
   placeByline(dt)
-  if(walk.waterline<1&&now-skyAt>(hardware?135:320)){
+  if(walk.waterline<1&&now-skyAt>(river.state.gate>.00001?(hardware?32:36):hardware?135:320)){
     renderer.reflect(background())
     skyAt=now
   }
@@ -146,12 +149,14 @@ function tick(now){
   paint.setTransform(px,0,0,px,0,0)
   paint.clearRect(0,0,W,H)
   falling()
+  river.drizzle()
   if(free){
     if(!walk.end&&walk.cam&&path0)partingWake()
     drawShore()
     drawRipples()
   }
-  else drawDeck()
+  else {drawDeck();river.sparks()}
+  scripture.render(dt)
   if(live)audio?.blend(flow)
   run()
 }
@@ -165,11 +170,7 @@ function beginSurface(e,fromBank=false){
   if(e.button!==0||!e.isPrimary||(!free&&modal()))return
   e.preventDefault()
   if(document.activeElement?.matches('button,a'))document.activeElement.blur()
-  if(!fromBank&&!inMountain()&&e.clientY<=surfaceY()&&!onRange(e)&&!onWake(e)){
-    skyPress={id:e.pointerId,x:e.clientX,y:e.clientY}
-    glass.setPointerCapture(e.pointerId)
-    return
-  }
+  if(!fromBank&&river.down(e))return
   if(free){
     if(inMountain()&&e.clientY<=surfaceY()){hillPointerDown(e);return}
     hideInterface()
@@ -196,6 +197,7 @@ function beginSurface(e,fromBank=false){
 }
 let lastHover=null
 glass.onpointermove=e=>{
+  if(river.move(e))return
   if(drift?.id===e.pointerId||drag?.id===e.pointerId){
     const batch=e.getCoalescedEvents?.()
     for(const p of batch?.length?batch:[e]){
@@ -224,11 +226,7 @@ glass.onpointermove=e=>{
   quietSince=weatherClock
 }
 glass.onpointerup=e=>{
-  if(skyPress?.id===e.pointerId){
-    if(Math.hypot(e.clientX-skyPress.x,e.clientY-skyPress.y)<7)toggleStillness()
-    skyPress=null
-    return
-  }
+  if(river.up(e))return
   if(drift?.id===e.pointerId){
     driftSample(e)
     const tap=!drift.trail||drift.trail.length<4
@@ -245,7 +243,7 @@ glass.onpointerup=e=>{
   }
 }
 glass.onlostpointercapture=glass.onpointercancel=e=>{
-  if(skyPress?.id===e.pointerId)skyPress=null
+  if(river.up(e,true))return
   if(drift?.id===e.pointerId){drift=null;run();return}
   if(!hillPointerUp(e,true)&&drag?.id===e.pointerId)endGesture()
 }
@@ -256,6 +254,7 @@ function keyboardTrace(){
   else {finishGesture(makeExample(),2);run()}
 }
 glass.onkeydown=e=>{
+  if(!e.metaKey&&!e.ctrlKey&&!e.altKey&&river.key(e)){e.preventDefault();return}
   if(e.repeat||(e.key!=='Enter'&&e.key!==' '))return
   e.preventDefault()
   if(free&&e.key==='Enter')rippleAt({x:.5,y:.58})
@@ -268,6 +267,7 @@ window.addEventListener('keydown',e=>{
     if(e.key==='Escape')closeNotes()
     return
   }
+  if(river.key(e)){e.preventDefault();return}
   if(hillKey(e))return
   if(e.key==='Enter'&&!e.repeat&&e.target===document.body)keyboardTrace()
   if(!free&&$('#notes').hidden&&!e.target.closest('[role=button]')){

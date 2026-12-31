@@ -13,7 +13,7 @@
   <symbol id="external" viewBox="0 0 24 24"><path d="M4 20 20 4m-15 0h15v15"/></symbol>
 </svg>
 <div id="view" aria-hidden="true">
-  <div id="land"><canvas id="air"></canvas><canvas id="massif" hidden></canvas><canvas id="sea"></canvas></div>
+  <div id="land"><canvas id="air"></canvas><canvas id="weather" hidden></canvas><canvas id="massif" hidden></canvas><canvas id="sea"></canvas><canvas id="nearBank" hidden></canvas></div>
   <div id="dusk"></div><div id="blue"></div>
   <div id="light"></div>
   <canvas id="trace"></canvas>
@@ -25,6 +25,8 @@
     <button id="wave" aria-label="江潮" aria-pressed="false"><svg viewBox="0 0 30 22" aria-hidden="true"><path d="M1 9c6 0 7-5 13-5 5 0 5 5 10 5h4M2 14c6 0 7-4 12-4 4 0 5 4 10 4h4m-20 4q6-4 12 0"/></svg></button>
   </div>
 </main>
+<aside id="riverReading" inert aria-live="polite"></aside>
+<canvas id="letters" aria-hidden="true" hidden></canvas>
 <div id="vellum" hidden aria-hidden="true"></div>
 <article id="imprint" hidden aria-labelledby="caption">
   <div id="imprintContent" aria-live="polite" aria-atomic="true">
@@ -40,6 +42,7 @@
   <section id="life" class="page" hidden aria-label="生活">
     <div id="moments" role="group" aria-label="随笔" hidden></div>
   </section>
+  <div id="paperFog" aria-hidden="true" hidden></div>
   <article id="notes" hidden tabindex="-1" aria-labelledby="readingTitle">
     <div id="leaf"></div>
   </article>

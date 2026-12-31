@@ -326,3 +326,109 @@ body:has(#notes:not([hidden])) :is(header,.page,#tide){display:none}
 @media(max-height:500px){
   #reading #notes[data-directory]{top:14%;padding-top:38px}
 }
+
+#pool:is([data-object=sky],[data-object=shoot],[data-object=sprig]){cursor:grab}
+#pool:is([data-object=sun],[data-object=arch],[data-object=mirror]){cursor:pointer}
+#pool[data-object]:active{cursor:grabbing}
+#riverReading{
+ position:fixed;z-index:1;pointer-events:none;user-select:none;
+ display:flex;justify-content:center;align-items:center;flex-direction:column;
+ inset:var(--horizon) 0 0;opacity:0;color:#203633;font:400 clamp(19px,1.48vw,24px)/1.38 var(--serif);
+ letter-spacing:.013em;text-align:center;transition:opacity .27s;isolation:isolate;
+ background:radial-gradient(ellipse 53% 75% at center,rgba(245,243,221,.97),rgba(236,239,218,.76) 57%,rgba(236,239,218,0))
+}
+#riverReading[data-face]:not([inert]){opacity:1}
+#riverReading[inert]{opacity:0!important;transition:opacity .25s}
+#riverReading :is(a,button){touch-action:none;-webkit-user-drag:none}
+#riverReading:not([inert]) :is(a,button){pointer-events:auto}
+#riverReading a,#riverReading button{white-space:normal}
+#riverReading :is(a,button):hover{color:#923a1c}
+#riverReading h2{display:flex;align-items:baseline;gap:1.1em}
+#riverReading h2 a{font:400 clamp(28px,2.6vw,40px)/1.08 var(--serif)}
+#riverReading em{font:italic clamp(18px,1.44vw,24px) var(--serif)}
+#riverReading p{margin:.7em 0 .5em;width:min(34rem,84vw);text-wrap:balance;line-height:1.28}
+#riverReading p:not([lang=en]){font:16px/1.6 var(--cn);letter-spacing:.16em}
+#riverReading footer{width:min(38rem,86vw);font-size:.9em;text-wrap:balance}
+#riverReading footer button{margin-left:2em;font-style:italic;min-height:24px}
+#riverReading footer a{border-bottom:1px solid #28533942}
+#riverReading[data-face=dates]{
+ --step:clamp(28px,5.9vh,50px);
+ color:#56311e;background:radial-gradient(ellipse 45% 84% at center,#faebc9ed,#fae2b5a8 57%,#fae2b500)
+}
+#riverReading ol{
+ width:min(18em,73vw);margin:0;padding:0;position:relative;height:calc(var(--n) * var(--step));
+}
+#riverReading small{font:400 13px/1.4 var(--cn);letter-spacing:.26em;margin-bottom:.6em}
+#riverReading li{
+ position:absolute;inset:0 0 auto;display:flex;align-items:baseline;justify-content:space-between;
+ height:var(--step);line-height:var(--step);transform:translateY(calc(var(--i) * var(--step)));
+ transition:transform .94s cubic-bezier(.45,0,.12,1);font-size:1.14em
+}
+#riverReading li[data-current] a{color:#94391e}
+#riverReading time{font-size:.88em;font-variant-numeric:tabular-nums lining-nums;letter-spacing:.03em;font-style:italic}
+@media (max-width:650px){
+ #riverReading{font-size:17px;line-height:1.28;background:radial-gradient(ellipse 76% 74% at center,#f7f2def5,#f1f0e0bc 66%,#ecefda00)}
+ #riverReading[data-face=dates]{background:radial-gradient(ellipse 94% 71% at center,#faebc9ed,#fae2b5c7 54%,#fae2b500)}
+ #riverReading p{margin:.6em 0}
+ #riverReading h2 a{font-size:26px}
+ #riverReading ol{width:min(18em,76vw)}
+ #riverReading footer{width:75vw}
+}
+@media(max-height:520px){
+ #riverReading{font-size:15px}
+ #riverReading h2 a{font-size:21px}
+ #riverReading p{margin:.36em 0}
+ #riverReading[data-face=dates]{--step:clamp(20px,7.1vh,32px)}
+ #riverReading small{margin:0;font-size:11px}
+}
+
+
+#view #weather{top:auto;bottom:calc(100% - var(--horizon) - 1px);height:calc(var(--horizon) + 1px)}
+#letters{position:fixed;inset:0;width:100%;height:100%;z-index:4;pointer-events:none}
+#riverReading{background:linear-gradient(transparent 0%,#e2e8daaa 17%,#e7ece2ea 40%,#e7eae0f5 63%,#dde2dcb0 90%,#e9ece360)}
+#riverReading[data-face=dates]{background:linear-gradient(transparent,#fce9ccd9 25%,#fde8caf5 60%,#efdcc2b0 93%,transparent)}
+[data-river-reading] #trace{opacity:.1}
+[data-river-reading] nav [data-page]{pointer-events:none}
+#riverReading :is(p,footer){overflow-wrap:anywhere}
+#riverReading{transition:opacity .29s}
+#riverReading *{user-select:text}
+#riverReading:not([data-face=dates])>*{opacity:var(--typed,1)}
+#paperFog{
+ position:fixed;inset:0;pointer-events:none;
+ background:linear-gradient(180deg,rgba(232,238,232,0) 4%,rgba(232,238,232,.26) 14%,rgba(227,235,230,.9) 32%,#e8ede7f5 47%,#edece3 96%),
+ radial-gradient(ellipse 44% 57% at 48% 58%,#edf1e6bd,transparent)
+}
+#notes[data-sheet]{
+ color:#1c3940;background:transparent;animation:none;
+ padding:clamp(85px,min(31.25vh,100vh - 445px),34vh) 0 14vh;
+}
+#notes[data-sheet] #leaf{max-width:min(83vw,33rem);margin:auto}
+#notes[data-sheet] #leaf>*{animation:none}
+#notes[data-sheet] #leaf .bio h1{font-size:clamp(26px,2.1vw,35px);letter-spacing:.19em;margin-bottom:0}
+#notes[data-sheet] #leaf .bio h1+p:has(>em:only-child){color:#39565c;margin:0 0 1.05em}
+#notes[data-sheet] #leaf .bio p{margin-bottom:.65em;text-wrap:pretty}
+#notes[data-sheet] #leaf .bio p:has(a[href^="mailto:"]){margin-top:.72em}
+#notes[data-sheet] #leaf .papers{margin-top:clamp(28px,4.4vh,56px)}
+#notes[data-sheet] #leaf .papers h2{margin:0 0 .58em}
+#notes[data-sheet] #leaf .papers :is([lang=en] p+p,h2,small){color:#496068}
+#notes[data-sheet] #leaf .papers details{border-top-color:#1743562c}
+#notes[data-sheet] #leaf :is(.bio,.papers) a,#notes[data-sheet] #leaf a{color:#274e55;text-decoration-color:#31595c56}
+#notes[data-sheet] #leaf :is(a:hover,summary:hover,[open] summary){color:#935138}
+#notes[data-sheet] #leaf time{color:#795038}
+#notes[data-sheet] #leaf blockquote{border-color:#4a736e86;color:#3b5454}
+#notes[data-sheet] #leaf :is(th,td){border-color:#a1b1ab}
+#notes[data-sheet]~#backWater{color:#e8ede5;filter:drop-shadow(0 1px 4px #253d48)}
+#reading[data-rolled] #paperFog{background:linear-gradient(180deg,#dbe7e3e8,#e8ede7 63%,#edece3)}
+#reading[data-rolled] #backWater{color:#183d46;filter:none}
+#particulars{user-select:text}
+#particulars:not([inert]) p{pointer-events:auto}
+@media(max-width:600px){
+ #notes[data-sheet]{padding-top:clamp(90px,min(32vh,100vh - 434px),34vh)}
+ #notes[data-sheet] #leaf{max-width:84vw}
+ #notes[data-sheet] #leaf .bio h1+p:has(>em:only-child){font-size:20px}
+ #notes[data-sheet] #leaf .bio p:has(a[href^="mailto:"]){gap:.3em 1em;font-size:17px}
+}
+@media(max-height:585px){
+ #paperFog{background:linear-gradient(#e5e9e447 0%,#e4ebe6e3 18%,#e8ede7f5 46%,#edece3)}
+ #notes[data-sheet]{padding-top:14vh}
+}

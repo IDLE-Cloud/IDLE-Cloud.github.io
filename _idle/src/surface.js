@@ -72,6 +72,9 @@ precision highp float;
 varying vec2 uv;
 uniform sampler2D sky, waves, grains;
 uniform float clock, aspect, level, tide, settled, swell, drift, breeze;
+uniform vec4 skyLamp;
+uniform vec2 ambient;
+uniform vec2 afterglow;
 vec2 grad(vec2 p) {
   return texture2D(grains,p*.00390625).rg-.5;
 }
@@ -105,22 +108,45 @@ void main(){
   bump+=(ripples*.67+s*.33)*wind*.124;
   bump+=wave.xy*(.37+.49*detail);
   float plane=smoothstep(.0,.12,y);
-  float sy=1.-y*(1.-level)/level + bump.y*5.15*plane;
+  float sy=1.-y*(1.-level)/(level) + bump.y*5.15*plane;
   float sx=x+(.09+1.24*y)*bump.x/aspect;
+  // Short capillary crests break the reflection into slivers.
+  float silver=0.;
+  if(afterglow.y>0.){
+    float cap=grad(vec2(x*38.+.37*t+v.x, y*186.-1.27*t+v.y*1.86)).x;
+    float fine=grad(vec2(x*65.-t*.53+v.x*2.,y*337.+t+v.y)).y;
+    float strip=cap*.82+fine*.45;
+    sy+=afterglow.y*strip*(.034+.034*y)*plane;
+    float gap=abs((sx-afterglow.x)*aspect+bump.x*.77+fine*.029);
+    float path=exp(-gap/(.022+.084*y))*smoothstep(.33,.52,y)*(1.-smoothstep(.55,1.03,y));
+    silver=afterglow.y*detail*(path*(.061+.62*smoothstep(.248,.54,strip))+.042*strip);
+  }
   vec3 env=texture2D(sky,vec2(sx,clamp(sy,.005,.997))).rgb;
+  if(ambient.y>0.)env=mix(env,texture2D(sky,vec2(.57,.078)).rgb,ambient.y*(1.-smoothstep(-.12,.06,sy)));
   vec3 horizon=texture2D(sky,vec2(clamp(x+.3*bump.x,0.,1.),.999)).rgb;
   float shade=pow(clamp(y,0.,1.),.71);
   vec3 water=vec3(.032,.114,.156)+vec3(.033,.09,.092)*(1.-y);
   float lens=clamp(1.-shade*.94+bump.y*1.75+wave.z*.24,.035,.995);
   vec3 col=mix(water,env,lens);
   col=mix(horizon,col,smoothstep(.0,.019,y));
-  float beam=exp(-pow(abs(sx-.58)*4.8,2.));
+  float beam=exp(-pow(abs(sx-mix(.58,skyLamp.x,skyLamp.y))*4.8,2.));
   float l=clamp(1.-abs(y*.83-.11-bump.y*6.)-abs(x-.589+bump.x*.8)*1.4,.0,1.);
   float sparkle=pow(l,19.)*smoothstep(.11,.24,y);
-  col+=vec3(.93,.86,.7)*sparkle*.38;
+  col+=vec3(.93,.86,.7)*sparkle*.38*ambient.x;
+  if(ambient.y>0.){
+    vec3 ray=mix(vec3(1.,.70,.34),vec3(.94,.94,.84),skyLamp.z);
+    float eta=abs(x-skyLamp.x+.07*bump.x);
+    float lane=exp(-eta/(.009+.077*y));
+    float ridge=abs(.5+v.x*.5+ripples.g*.91+wave.x);
+    float glade=(.18+.91*smoothstep(.6,.99,ridge))*(.36+.64*smoothstep(.06,.31,y));
+    col=col*mix(vec3(1.),vec3(.69,.75,.86),skyLamp.z*detail);
+    col+=skyLamp.w*vec3(.196,.092,.022)*(.28+.72*beam)*detail;
+    col+=ray*glade*lane*skyLamp.y;
+  }
   float glints=pow(clamp(.37+.56*ripples.y+.65*v.y,0.,1.),6.);
   col+=vec3(1.,.91,.81)*glints*detail*(.044+.18*beam)*(.72+.22*tide);
   col+=vec3(.37,.54,.64)*ripples.x*detail*.022;
+  col+=vec3(1.,.85,.58)*silver;
   col+=vec3(.93,.81,.64)*beam*smoothstep(.04,.29,y)*.045;
   col+=vec3(.62,.8,.84)*abs(wave.y)*.34;
   col+=vec3(.62,.79,.8)*peak*tide*(.03+.53*smoothstep(.15,.62,.7*v.y+.49*f.y+.27));
@@ -139,7 +165,7 @@ function gpuRenderer(gl){
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
   gl.useProgram(program)
   const uniform=k=>gl.getUniformLocation(program,k)
-  const u=Object.fromEntries(['clock','aspect','level','tide','settled','swell','drift','breeze'].map(name=>[name,uniform(name)]))
+  const u=Object.fromEntries(['clock','aspect','level','tide','settled','swell','drift','breeze','skyLamp','ambient','afterglow'].map(name=>[name,uniform(name)]))
   const buffer=gl.createBuffer()
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer)
   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW)
@@ -181,6 +207,10 @@ function gpuRenderer(gl){
       gl.uniform1f(u.drift,travel)
       gl.uniform1f(u.settled,quietness)
       gl.uniform1f(u.breeze,shoreWind())
+      const a=river.state
+      gl.uniform4f(u.skyLamp,a.lightX,a.dawn,0,a.heat)
+      gl.uniform2f(u.ambient,a.glint,a.gate)
+      gl.uniform2f(u.afterglow,a.lightX,a.silver)
       gl.drawArrays(gl.TRIANGLES,0,3)
     }
   }
@@ -209,12 +239,16 @@ function softwareRenderer(){
     },
     draw(pond,sw,a){
       const T=weatherClock,bank=walk.waterline||shore,wind=shoreWind()
+      const sun=river.state
+      const zenith=4*(round(.57*(mw-1))+round(.078*(mh-1))*mw)
       const vars=im.data,gr=pond.rgba,gw=pond.w,gh=pond.h,aspect=W/wetHeight()
       for(let j=0;j<h;j++){
-        const v=j/h,z=1/(.12+v),d=smooth(0,.32,v),line=(1-v*(1-bank)/bank)
+        const v=j/h,z=1/(.12+v),d=smooth(0,.32,v),line=(1-v*(1-bank)/(bank))
         const qy=z+a*.2
+        const reflectedPath=sun.silver*d*smooth(.33,.52,v)*(1-smooth(.55,1.03,v))
         const y=v*(gh-1),top=floor(y),offs=y-top
         const shade=1-v**.71*.94
+        const fog=sun.gate*(1-smooth(-.15,.05,line))
         const reach=abs(wind)*(1-smooth(.014,.19,v*(1-bank)))
         for(let i=0;i<w;i++){
           const u=i/w,qx=(u-.5)*z*aspect-a*.46
@@ -228,16 +262,33 @@ function softwareRenderer(){
           const breeze=reach?reach*smooth(.44,.85,wind>0?u:1-u)*.14:0
           const rise=wave*((.42+.8*d)*(.072-.046*quietness+.26*flow)+breeze)+flow*(.14*peak+sin(qy*13-T*1.6+qx*3.6+1.5*wave)*.04)+dy*(.37+.49*d)
           const x=clamp(u+(.09+1.24*v)*(.016*wave+dx*.78)/aspect)
-          const y2=clamp(line+rise*5.15*smooth(0,.12,v))
+          let silver=0,ruffle=0
+          if(sun.silver>0){
+            const cap=value(u*38+T*.37+wave,v*167-T*1.27+1.86*wave,1)
+            const fine=value(u*65-T*.53+wave*2,v*306+T+wave,2)
+            const strip=cap*.82+fine*.45
+            ruffle=sun.silver*strip*(.034+.034*v)
+            const gap=abs((x-sun.lightX)*aspect+wave*.034+fine*.029)
+            const path=reflectedPath*exp(-gap/(.022+.084*v))
+            silver=path*(13+154*smooth(.248,.54,strip))+10*strip*sun.silver*d
+          }
+          const y2=clamp(line+(rise*5.15+ruffle)*smooth(0,.12,v))
           const index=4*(round(x*(mw-1))+round(y2*(mh-1))*mw)
           const o=4*(j*w+i)
           const lens=clamp(shade+rise*1.68,.035,1)
           const s=max(0,1-abs(v*.83-.11-rise*6)-abs(u-.589+dx*.7)*1.4)
-          const glint=s*s*s*s*s*s,light=glint*glint*glint*d*119
+          const glint=s*s*s*s*s*s,light=glint*glint*glint*d*119*sun.glint
           const lit=peak*flow*max(0,55+wave*275)+abs(dy)*55+(tex[o%65536]/60-2)
-          vars[o]=lerp(14-8*v,env[index],lens)+light+lit*.8
-          vars[o+1]=lerp(48-23*v,env[index+1],lens)+light*.86+lit
-          vars[o+2]=lerp(58-23*v,env[index+2],lens)+light*.72+lit
+          vars[o]=lerp(14-8*v,lerp(env[index],env[zenith],fog),lens)+light+lit*.8+silver
+          vars[o+1]=lerp(48-23*v,lerp(env[index+1],env[zenith+1],fog),lens)+light*.86+lit+silver*.85
+          vars[o+2]=lerp(58-23*v,lerp(env[index+2],env[zenith+2],fog),lens)+light*.72+lit+silver*.58
+          if(sun.gate>.001){
+            const lane=exp(-abs(u-sun.lightX+.064*wave)/(.011+.074*v))
+            const beam=sun.dawn*lane*(.29+.71*d)*(40+236*clamp(.39+wave*1.53+rise*4))
+            vars[o]=vars[o]+beam+sun.heat*24*d
+            vars[o+1]=vars[o+1]+beam*(.71)+sun.heat*9*d
+            vars[o+2]=vars[o+2]+beam*(.34)
+          }
           vars[o+3]=255
         }
       }

@@ -5,7 +5,7 @@ const caption=$('#caption'), authorName=$('#authorName'), detailsBox=$('#particu
 const sourcePage=byPath('/about/')
 const portrait=sourcePage?.portrait
 const bibliography=portrait?.works||[]
-let skyPress=null, entryProject=null, angleSlot=0, currentSlot=-1
+let entryProject=null, angleSlot=0, currentSlot=-1
 let readingAlpha=1,lastDepth=-1,lastKey=''
 function toggleStillness(){
   rest(!free)
@@ -13,6 +13,7 @@ function toggleStillness(){
 }
 let sideViews=[]
 function chooseOrigin(project=pane==='research'?(entryProject||work[selectedProject]||null):null){
+  river.handOver(project)
   activeProject=project
   entryProject=null
   sideViews=projectViews(project)
@@ -93,25 +94,25 @@ function placeByline(dt){
   imprint.hidden=vellum.hidden=false
   // At each resting distance an entire thought fits inside the fog.
   // The author remains visible while the neighbouring names change.
-  const glimpse=smooth(.455,.595,d),open=smooth(.63,.843,d)
-  const text=smooth(.505,.583,d),more=smooth(.705,.8,d)
-  const pearl=smooth(.37,.598,d)
+  const open=smooth(.63,.92,d)
+  const text=smooth(.58472,.602,d),more=text
+  const pearl=smooth(.37,.575,d)
   const showNames=smooth(.39,.51,d)
   imprint.toggleAttribute('data-compact',d<.395)
   const fullHeight=ink.offsetHeight
   const first=detailsBox.firstElementChild
-  const aboveFold=first?detailsBox.offsetTop+first.offsetTop+first.offsetHeight:fullHeight
   const tall=W/H<.86
   const foot=min(.686,walk.waterline*(tall ? .8 : .822))*H-(W<=600?23:24)
   const margin=max(28,H*.079)
-  const mid=min(H*.642,H-aboveFold-margin)
   const top=min(H*(tall ? .495 : .536),max(17,H*.715-fullHeight*.52),max(9,H-fullHeight-margin))
-  const start=lerp(lerp(foot,mid,glimpse),top,open)
+  const start=lerp(foot,max(14,top+(1-open)*min(30,max(0,H-top-fullHeight-21))),smooth(.313,.594,d))
   const edge=max(8,start-34)
   vellum.style.opacity=String(pearl)
   vellum.style.setProperty('--baseline',round(edge)+'px')
   imprint.style.transform='translate3d(-50%,'+round(start)+'px,0)'
-  imprint.style.opacity=String(fade)
+  const forming=clamp((d-.314)/.288)
+  const signature=max(1-smooth(0,.223,forming),text)
+  imprint.style.opacity=String(fade*signature)
   ink.style.setProperty('--ink-in',String(1-cross))
   ink.style.setProperty('--rest-of-names',String(showNames*(1-cross)))
   if(anchorName&&!authorName.hidden){
@@ -122,13 +123,13 @@ function placeByline(dt){
     authorName.animate?.([{transform:'translate('+dx+'px,'+dy+'px)'},{transform:'none'}],
       {duration:360,easing:'cubic-bezier(.17,.71,.24,1)'})
   }
-  imprint.inert=fade<.42
+  imprint.inert=fade*signature<.42
   caption.setAttribute('aria-expanded',String(text>.65))
-  detailsBox.style.opacity=String(text*(1-cross))
+  detailsBox.style.opacity=String(forming>.37?1-cross:0)
   detailsBox.inert=text<.65
   for(const p of detailsBox.children){
     if(p===first)continue
-    p.style.opacity=String(more)
+    p.style.opacity='1'
     p.inert=more<.65
   }
   imprint.toggleAttribute('data-open',text>.53)

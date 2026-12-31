@@ -20,7 +20,7 @@ for(const row of pages.filter(r=>r.asset)){
 }
 const newest=pages.filter(p=>p.slug).slice(0,4)
 const code=page.match(/<script>([\s\S]*?)<\/script>/)[1]
-for(const module of ['core','mist','surface','current','audio','ui','life','reading','wake','terrain','fold','mountain','projects','byline','main']){
+for(const module of ['core','mist','surface','current','audio','ui','life','reading','wake','terrain','fold','mountain','projects','byline','river','scripture','main']){
   const source=read('src/'+module+'.js').replace('/*READINGS*/[]',()=>scriptData(pages))
   assert(code.includes(source),'Rebuild '+module)
 }
@@ -43,7 +43,13 @@ for(const [,tag,attrs,html] of body.matchAll(/<(button|a)\b([^>]*)>([\s\S]*?)<\/
 }
 assert(!/\btitle=|placeholder=/.test(body))
 assert(!/#(moon|atom|book)"|id="(moon|atom|book)"/.test(body))
-assert(!/\.title\s*=|\.fillText\(|drawPortals|#passage|#researchTip|#lifeTip/.test(runtime))
+assert(!/\.title\s*=|drawPortals|#passage|#researchTip|#lifeTip/.test(runtime))
+// Only the reading transition can paint type. Keep fixed labels and
+// text prompts off the landscape, including the bridge and its reflection.
+const lettering=read('src/scripture.js')
+assert(!/\.fillText\s*\(/.test(runtime.replace(lettering,'')))
+assert.deepEqual([...lettering.matchAll(/\.fillText\s*\(([^,]+)/g)].map(m=>m[1]),
+  ['char','strokes[(j+rank*2)%strokes.length]','g.letter'])
 assert(!/入山|回看|细看|在水面划一笔/.test(body+read('src/mountain.js')+read('src/ui.js')))
 assert.equal(body.match(/<main[\s\S]*?<\/main>/)[0].replace(/<[^>]+>/g,'').trim(),'')
 assert.equal(body.match(/<header[\s\S]*?<\/header>/)[0].replace(/<[^>]+>/g,'').trim(),'')
@@ -52,6 +58,10 @@ assert.equal(body.match(/<header[\s\S]*?<\/header>/)[0].replace(/<[^>]+>/g,'').t
 assert(!/<(input|output|form|textarea|audio|video)\b|role="slider"/.test(body))
 assert(!/\b(memoryBar|lifeListen|timeBar|elapsed|saveStroke|replay|readEntry|newEntry|revisit|runTrial|trial|compare|views|scrub|export)\b/.test(body))
 assert(!/localStorage|sessionStorage|\.download\s*=|createElement\(['"](?:input|form|textarea|output)['"]\)/.test(runtime))
+// Let the text return to the landscape before testing the previous route.
+function finishReading(run){
+  run('for(let i=0;i<20;i++)scripture.render(.07)')
+}
 let clock=0
 function visit(search='',matches=false,hiddenStart=false,bundle=code){
   const attrs = new Map()
@@ -59,13 +69,15 @@ function visit(search='',matches=false,hiddenStart=false,bundle=code){
     save(){},restore(){},fillRect(){},fillText(){},drawImage(){},putImageData(){},clearRect(){},setTransform(){},moveTo(){},lineTo(){},
     beginPath(){},arc(){},stroke(){},setLineDash(){},fill(){},ellipse(){},
     createImageData(w,h){return {data:new Uint8ClampedArray(4*w*h)}},
-    getImageData(x,y,w,h){return this.createImageData(w,h)}
+    getImageData(x,y,w,h){return this.createImageData(w,h)},
+    translate(){},rotate(){},scale(){},quadraticCurveTo(){},bezierCurveTo(){},closePath(){},clip(){},
+    createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})
   }
   function element(){
     return {
-      dataset:{},attrs:{},style:{setProperty(){}},children:[],textContent:'',value:'',scrollTop:0,
+      dataset:{},attrs:{},style:{setProperty(k,v){this[k]=String(v)},removeProperty(k){delete this[k]}},children:[],textContent:'',value:'',scrollTop:0,
       offsetTop:0,offsetHeight:18,contains(){return false},
-      getAttribute(k){return this.attrs[k]},
+      getAttribute(k){return this.attrs[k]},hasAttribute(k){return k in this.attrs},
       setAttribute(k,v){this.attrs[k]=String(v)},
       removeAttribute(k){delete this.attrs[k]},
       toggleAttribute(k,v){if(v)this.attrs[k]='';else delete this.attrs[k]},
@@ -82,7 +94,7 @@ function visit(search='',matches=false,hiddenStart=false,bundle=code){
   }
   get('#notes').hidden=true
   const menu=['life','research'].map(page=>Object.assign(get('nav-'+page),{dataset:{page}}))
-  const doc={fonts:{status:'loaded'},activeElement:element(),documentElement:element(),createElement:element,createElementNS:element,
+  const doc={createTreeWalker:()=>({nextNode:()=>null}),createRange:()=>({}),fonts:{status:'loaded',addEventListener(){}},activeElement:element(),documentElement:element(),createElement:element,createElementNS:element,
     addEventListener(){},querySelector:k=>k==='#bank .detail'?get('#bank').children.at(-1):get(k),querySelectorAll:k=>k==='[data-page]'?menu:k==='#bank button'?get('#bank').children.slice(0,-1):k==='#moments button'?get('#moments').children:[]}
   let frame
   const nextFrame=stamp=>{
@@ -110,7 +122,7 @@ function visit(search='',matches=false,hiddenStart=false,bundle=code){
     }
   }
   const sandbox=vm.createContext({
-    document:doc,window:element(),performance:{now:()=>clock},matchMedia:()=>({matches,addEventListener(){}}),
+    document:doc,NodeFilter:{SHOW_TEXT:4},Path2D:class {},window:element(),performance:{now:()=>clock},matchMedia:()=>({matches,addEventListener(){}}),
     location,history,AbortController,fetch:async asset=>{
       assert(pages.some(p=>p.asset===asset))
       return {ok:true,json:async()=>JSON.parse(read('dist'+asset))}
@@ -124,6 +136,33 @@ function visit(search='',matches=false,hiddenStart=false,bundle=code){
   return {attrs,context2d,get,doc,evaluate,nextFrame}
 }
 
+{
+  // Start at the east bank and make sure a willow press leaves
+  // the reading panes closed and the same pool survives the round trip.
+  const {evaluate:run,nextFrame}=visit('?bank=spring')
+  assert(nextFrame(100))
+  assert.equal(run("el.dataset.bank"),'spring')
+  const hit=run(`(()=>{
+    const [x,y]=river.archPoint(1.08)
+    const k=(river.archPoint(1)[0]-river.archPoint(0)[0])/400
+    const hand={pointerId:7,clientX:x+18*k,clientY:y-48*k}
+    river.down(hand)
+    const hit=river.state.grab?.hit
+    river.advance(.06)
+    river.up(hand)
+    return hit
+  })()`)
+  assert.equal(hit,'sprig')
+  assert(nextFrame(170))
+  assert(run('!river.state.grab&&!river.state.view&&!free&&!inMountain()'))
+  const originalPool=run('pool')
+  for(const bank of ['dusk','rain']){
+    run('river.step(1);for(let i=0;i<59;i++)river.advance(.075)')
+    assert.equal(run('el.dataset.bank'),bank)
+    assert.equal(run('pool'),originalPool)
+  }
+  assert(run('river.state.gate===0&&river.state.rain===1'))
+}
 {
   // Exercise the reading history even when the owner hasn't published any articles.
   // These placeholders exist only in this in-memory test.
@@ -144,12 +183,14 @@ function visit(search='',matches=false,hiddenStart=false,bundle=code){
   assert.equal(get('#notes').scrollTop,96)
   assert.equal(run('location.pathname'),'/blog/')
   run('history.go(1);closeNotes()')
+  finishReading(run)
   assert.equal(run('location.hash'),'#/life')
   assert.equal(run('pool'),pool)
   assert.equal(get('#notes').hidden,true)
   run("history.replaceState(null,'','/blog/p5/');restoreRoute()")
   assert.equal(get('title').textContent,'T5 · Idle')
   run('closeNotes()')
+  finishReading(run)
   assert.equal(run('location.hash'),'#/life')
   assert.equal(run('pool'),pool)
 }
@@ -295,6 +336,7 @@ if(!articles.length){
   assert.equal(get('#leaf').innerHTML,full.find(p=>p.url===newest[0].url).body)
   assert.equal(get('#notes').hidden,false)
   get('#backWater').onclick()
+  finishReading(evaluate)
   assert.equal(get('#notes').hidden,true)
 }
 assert(!body.includes('surfaceControl')&&!attrs.has('#surfaceControl'))
@@ -314,6 +356,7 @@ if(content.about&&projects.length){
   assert.equal(get('link[rel="canonical"]').getAttribute('href'),'https://idlecloud.me/about/')
   assert.equal(evaluate('location.pathname'),'/about/')
   get('#backWater').onclick()
+  finishReading(evaluate)
   assert.equal(evaluate('pane'),'research')
   assert.equal(evaluate('selectedProject'),0)
   assert.equal(evaluate('pool'),originalPool)
@@ -484,7 +527,14 @@ evaluate('orbitBy(-PI/2)')
 advanceFrames(23)
 near(evaluate('walk.yaw'),0)
 evaluate('hillKey({key:"ArrowDown",preventDefault(){}})')
-advanceFrames(14)
+// Include the glyph transition when advancing a flight to a reading depth.
+function finishFlight(){
+  const remaining=evaluate('walk.flight?walk.flight.duration-walk.flight.age:0')
+  assert(remaining>=0&&remaining<6)
+  advanceFrames(Math.ceil(remaining/.076)+1)
+  assert(!evaluate('walk.flight'))
+}
+finishFlight()
 near(evaluate('walk.depth'),.61)
 poolInput.onpointerdown(event(71,55))
 poolInput.onpointermove(event(96,33))
@@ -492,7 +542,7 @@ poolInput.onpointerup(event(96,33))
 advanceFrames(3)
 assert(evaluate('walk.yaw<-.2 && walk.depth>.61 && !drag'))
 evaluate('hillKey({key:"End",preventDefault(){}})')
-advanceFrames(16)
+finishFlight()
 near(evaluate('walk.depth'),1)
 assert.equal(shape,evaluate('relief'))
 const heldYaw=evaluate('walk.yaw')
@@ -507,11 +557,11 @@ near(evaluate('walk.depth'),1)
 assert.equal(shape,evaluate('relief'))
 evaluate('rest(true);rest(false)')
 evaluate('hillKey({key:"Escape",preventDefault(){}})')
-advanceFrames(42)
+finishFlight()
 assert(evaluate('!walk.flight&&walk.depth===0&&walk.waterline===shore&&walk.shown<bankDepth*.1'))
 assert.equal(evaluate('JSON.stringify(path0)'),strokeBefore)
 // A nudge is only a preview, and can be undone without navigating.
-const wheel=dy=>evaluate(`travelWheel({deltaY:${dy},deltaX:0,deltaMode:0,target:{closest:()=>false}})`)
+const wheel=dy=>evaluate(`travelWheel({clientX:70,clientY:90,deltaY:${dy},deltaX:0,deltaMode:0,target:{closest:()=>false}})`)
 wheel(5);wheel(42)
 assert(evaluate('!walk.end && walk.approach>0'))
 wheel(-100);wheel(-100)

@@ -85,7 +85,7 @@ function ridgeStatus(){
   el.toggleAttribute('data-mountain',on)
   $('#lake').setAttribute('aria-label',on?'山中':'水面')
   glass.setAttribute('aria-label',free?'发呆中的山水':on?'山景':'水面')
-  glass.setAttribute('aria-description',free?'轻点泛起涟漪，拖动留下短暂水痕。轻点天空或按退出键返回。':on?'左右拖动旋转，上下拖动改变高度，轻点天空发呆':'拖动画线，点选水痕或远山改变视角，轻点天空发呆')
+  glass.setAttribute('aria-description',free?'轻点泛起涟漪，拖动留下短暂水痕。轻点天空或按退出键返回。':on?'左右拖动旋转，上下拖动改变高度，轻点天空发呆':river.description())
   glass.setAttribute('aria-keyshortcuts',free?'Enter Space Escape':on?'ArrowLeft ArrowRight ArrowUp ArrowDown Escape':'Enter ArrowDown')
 }
 function seekMountain(dest,historyChange=true,glide=true){
@@ -116,8 +116,10 @@ function seekMountain(dest,historyChange=true,glide=true){
   }
   const distance=abs(walk.depth-walk.end)
   const cross=abs(min(walk.depth,bankDepth)-min(walk.end,bankDepth))/bankDepth
-  const duration=.42+distance*.86+cross*(after?2.55:1.01)
-  walk.flight=glide&&distance>.003?{start:walk.depth,age:0,duration}:null
+  const reading=abs(clamp((walk.depth-bankDepth)/.66)-clamp((walk.end-bankDepth)/.66))
+  const duration=.42+distance*.86+cross*(after?2.55:1.01)+reading*(after?1.45:.95)
+  const settling=after&&dest>.84&&walk.depth<=bankDepth+.025&&walk.depth>.27
+  walk.flight=glide&&distance>.003?{start:walk.depth,age:0,duration,settling}:null
   if(before!==after&&historyChange){
     if(after&&activeProject)recordProject(activeProject)
     else rememberView(viewHash(),!after)
@@ -145,7 +147,12 @@ function moveEye(dt){
     const f=walk.flight
     f.age+=dt
     if(f.age>=f.duration){walk.flight=null;walk.depth=walk.end}
-    else walk.depth=lerp(f.start,walk.end,ease(f.age/f.duration))
+    else{
+      const age=f.age/f.duration
+      // Reading has a slow opening, followed by a short approach to the paper.
+      const depth=f.settling?.5*age+.50*age**4:ease(age)
+      walk.depth=lerp(f.start,walk.end,depth)
+    }
   }else{
     const next=towards(walk.depth,walk.end,direct?22:6.7,dt)
     // A whole trackpad fling must still show the water lifting.
@@ -176,7 +183,7 @@ function stepMountain(dt,stamp){
     }
     const crest=walk.bloom?.336:walk.hover?.21:.085
     const seed=path0&&!free?bankDepth*crest*smooth(.12,1.64,T-walk.ready):0
-    const target=max(seed,walk.approach)
+    const target=max(seed*(1-smooth(.015,.44,river.state.gate)),walk.approach)
     d=max(d,towards(walk.shown,target,walk.hand?.moved?24:6.7,dt))
   }
   if(d<.0002){
@@ -197,7 +204,7 @@ function stepMountain(dt,stamp){
     walk.cam=cam
     walk.sketch=cam.u<.82?projectTrack(walk.track,cam):null
     walk.drawn=d;walk.angle=walk.yaw;walk.frame=stamp
-    if(cam.bank<1&&cam.u>.47&&moving)skyAt=-1e4
+    if(cam.bank<1&&(cam.u>.47||river.state.gate>.01)&&moving)skyAt=-1e4
   }
 }
 function crestPicture(){
@@ -237,7 +244,7 @@ function onWake(e){
 // Hit-test the rendered ridgeline, not a rectangle covering the sky.
 function onRange(e){
   const x=clamp((e.clientX/W-.5-pan)/deckScale()+.5)
-  const top=skyline[round(x*(skyline.length-1))]
+  const top=river.ridgeY(x*W)/(H*shore)
   const bank=surfaceY()
   return e.clientY<=bank&&e.clientY>=bank-(1-top)*H*shore*deckScale()
 }
@@ -335,13 +342,25 @@ function hillPointerUp(e,cancel=false){
     else if(h.base<=bankDepth+.03&&e.clientY>surfaceY())seekMountain(0)
     return true
   }
+  resolveReading()
   if(eventTime(e)-h.when<105)walk.angular=h.speed
   if(!walk.end)return true
   if(walk.end<bankDepth*.5)seekMountain(0)
   else if(walk.end<bankDepth&&walk.end>=bankDepth*.9)seekMountain(bankDepth)
   return true
 }
+let readStop
+function resolveReading(){
+  clearTimeout(readStop)
+  if(!walk.end||walk.hand||walk.end<=bankDepth+.005||walk.end>=.608)return
+  readStop=setTimeout(()=>{
+    if(walk.hand||walk.flight||free||modal()||walk.end<=bankDepth||walk.end>=.608)return
+    const up=walk.end>.432
+    seekMountain(up?.61:bankDepth)
+  },410)
+}
 function travelWheel(e){
+  if(river.wheel(e))return true
   if((free?!inMountain():modal())||drift||drag||walk.hand||e.ctrlKey||e.metaKey||(e.target.closest('button,a')&&!e.target.closest('#imprint')))return false
   if(pane&&!inMountain()&&(e.target!==glass||(!path0&&selectedProject<0)))return false
   const k=e.deltaMode===1?19:e.deltaMode===2?H:1
@@ -365,6 +384,7 @@ function travelWheel(e){
     const next=walk.end+clamp(dy/max(950,H*1.52),-.105,.105)
     if(next<bankDepth*.48)seekMountain(0)
     else seekMountain(next,true,false)
+    resolveReading()
   }
   return true
 }
